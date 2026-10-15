@@ -1263,6 +1263,10 @@
           "label": "Alt Ajan Oturum Yakınlığı",
           "hint": "Varsayılan Etkin. Yalnızca Oturum Yakınlığı Açıkken Etkilidir. Alt Ajanlar Önbellekleri Yeniden Kullanmak için Üstlerinin Kimlik Bilgisini Devralır. Daha Fazla Eşzamanlılık için Alt Ajanları Kimlik Bilgisi Havuzuna Dağıtmak Üzere Kapat."
         },
+        "routingClaudeWeeklyResetFirst": {
+          "label": "Claude: önce haftalık sıfırlama",
+          "hint": "Varsayılan kapalı. Claude istekleri, en yüksek öncelik katmanında haftalık kotası en yakında sıfırlanacak kimlik bilgisine gider. Haftalık penceresi çalışmayan kimlik bilgileri ve diğer sağlayıcılar yönlendirme stratejisini kullanır."
+        },
         "saveCooldownStatus": {
           "label": "Soğuma Durumunu Kalıcı Tut",
           "hint": "Kimlik Bilgisi Başına Soğuma Durumunu Kimlik Dosyalarının Yanındaki .cds Dosyalarına Kaydet. Varsayılan Kapalı. Aksi Halde Durum Yalnızca Bellekte Tutulur."
