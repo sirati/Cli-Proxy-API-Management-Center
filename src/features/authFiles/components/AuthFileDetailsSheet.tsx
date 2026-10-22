@@ -15,6 +15,7 @@ import type {
 import {
   supportsAuthFileSiwc,
   supportsAuthFileUsingApi,
+  supportsAuthFileUsageGuard,
   supportsAuthFileWebsockets,
 } from '@/features/authFiles/constants';
 import { MAX_CREDENTIAL_WEIGHT } from '@/utils/credentialWeight';
@@ -261,7 +262,7 @@ export function AuthFileDetailsSheet(props: AuthFileDetailsSheetProps) {
                       ariaDescribedBy={`${hintIdBase}-disableCooling`}
                     />
                   </div>
-                  {editor.providerKey === 'claude' && (
+                  {supportsAuthFileUsageGuard(editor.providerKey) && (
                     <>
                       <Input
                         label={t('auth_files.min_remaining_label')}
