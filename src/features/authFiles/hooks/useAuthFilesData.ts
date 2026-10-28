@@ -67,7 +67,11 @@ export type UseAuthFilesDataResult = {
   handleDownload: (name: string) => Promise<void>;
   handleManualRefresh: (item: AuthFileItem) => Promise<void>;
   handleCooldownReset: (item: AuthFileItem) => void;
-  handleStatusToggle: (item: AuthFileItem, enabled: boolean) => Promise<void>;
+  handleStatusToggle: (
+    item: AuthFileItem,
+    enabled: boolean,
+    useOnceTarget?: number
+  ) => Promise<void>;
   toggleSelect: (name: string) => void;
   selectAllVisible: (visibleFiles: AuthFileItem[]) => void;
   invertVisibleSelection: (visibleFiles: AuthFileItem[]) => void;
@@ -479,6 +483,8 @@ export function useAuthFilesData(options?: UseAuthFilesDataOptions): UseAuthFile
   const statusDeps = useMemo<AuthFileStatusDeps>(
     () => ({
       setStatus: (name, disabled, authIndex) => authFilesApi.setStatus(name, disabled, authIndex),
+      startUseOnce: (name, minRemaining, authIndex) =>
+        authFilesApi.startUseOnce(name, minRemaining, authIndex),
       getConnectionRevision: () => apiClient.getConnectionRevision(),
       setFiles,
       setStatusUpdating,
@@ -491,8 +497,8 @@ export function useAuthFilesData(options?: UseAuthFilesDataOptions): UseAuthFile
   );
 
   const handleStatusToggle = useCallback(
-    (item: AuthFileItem, enabled: boolean) =>
-      toggleAuthFileStatus(statusDeps, statusPendingRef.current, item, enabled),
+    (item: AuthFileItem, enabled: boolean, useOnceTarget?: number) =>
+      toggleAuthFileStatus(statusDeps, statusPendingRef.current, item, enabled, useOnceTarget),
     [statusDeps]
   );
 
