@@ -442,7 +442,14 @@
     "policy_rules_hint": "Các quy tắc tùy chỉnh được ưu tiên theo thứ tự danh sách. Kế thừa hoặc danh sách trống sẽ sử dụng quy tắc kế thừa; điều này không vô hiệu hóa chúng. Mẫu biểu thức chính quy (Regex) dùng cú pháp của Go.",
     "policy_retry_invalid": "Nhập một số nguyên an toàn không âm, hoặc chọn Kế thừa.",
     "policy_aliases_invalid": "Nhập tên model và bí danh không để trống cho mỗi hàng mới hoặc đã chỉnh sửa.",
-    "policy_rules_invalid": "Hoàn thành mỗi quy tắc đã chỉnh sửa với mã trạng thái dương, một hành động và ít nhất một điều kiện khớp không để trống."
+    "policy_rules_invalid": "Hoàn thành mỗi quy tắc đã chỉnh sửa với mã trạng thái dương, một hành động và ít nhất một điều kiện khớp không để trống.",
+    "outage_title": "Đang chờ dịch vụ phía trên khôi phục",
+    "outage_hint": "Proxy giữ các yêu cầu này và thử lại từng yêu cầu một; thời gian chờ tăng gấp đôi sau mỗi lần thất bại (tối đa 5 phút) và giảm một nửa sau mỗi lần thành công.",
+    "outage_next_retry": "Thử lại sau {{time}}",
+    "outage_retrying": "Đang thử lại",
+    "outage_queued_one": "{{count}} yêu cầu đang chờ",
+    "outage_queued_other": "{{count}} yêu cầu đang chờ",
+    "outage_interval": "Khoảng chờ {{time}}"
   },
   "antigravity_subscription": {
     "plan_unknown": "Không rõ",

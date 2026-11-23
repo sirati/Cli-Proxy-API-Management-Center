@@ -442,7 +442,14 @@
     "quota_refresh_single": "Refresh quota",
     "quota_refresh_hint": "Refresh quota only for this credential",
     "quota_refresh_success": "Quota refreshed for \"{{name}}\"",
-    "quota_refresh_failed": "Failed to refresh quota for \"{{name}}\": {{message}}"
+    "quota_refresh_failed": "Failed to refresh quota for \"{{name}}\": {{message}}",
+    "outage_title": "Waiting out an upstream outage",
+    "outage_hint": "The proxy holds these requests and tries one at a time; the wait doubles after a failed try, up to 5 minutes, and halves after a success.",
+    "outage_next_retry": "Next try in {{time}}",
+    "outage_retrying": "Trying now",
+    "outage_queued_one": "{{count}} request queued",
+    "outage_queued_other": "{{count}} requests queued",
+    "outage_interval": "Backoff {{time}}"
   },
   "antigravity_subscription": {
     "plan_unknown": "Unknown",

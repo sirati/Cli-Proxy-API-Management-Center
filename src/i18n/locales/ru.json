@@ -446,7 +446,16 @@
     "quota_refresh_single": "Обновить квоту",
     "quota_refresh_hint": "Обновить квоту только для этих учётных данных",
     "quota_refresh_success": "Квота для \"{{name}}\" обновлена",
-    "quota_refresh_failed": "Не удалось обновить квоту для \"{{name}}\": {{message}}"
+    "quota_refresh_failed": "Не удалось обновить квоту для \"{{name}}\": {{message}}",
+    "outage_title": "Ожидание восстановления сервиса",
+    "outage_hint": "Прокси удерживает эти запросы и отправляет их по одному; после неудачной попытки ожидание удваивается (до 5 минут), после успешной — сокращается вдвое.",
+    "outage_next_retry": "Следующая попытка через {{time}}",
+    "outage_retrying": "Идёт попытка",
+    "outage_queued_one": "{{count}} запрос в очереди",
+    "outage_queued_few": "{{count}} запроса в очереди",
+    "outage_queued_many": "{{count}} запросов в очереди",
+    "outage_queued_other": "{{count}} запроса в очереди",
+    "outage_interval": "Интервал {{time}}"
   },
   "antigravity_subscription": {
     "plan_unknown": "Неизвестно",
