@@ -33,6 +33,7 @@ import { OAuthModelAliasCard } from '@/features/authFiles/components/OAuthModelA
 import { ProviderTabs } from '@/features/authFiles/components/ProviderTabs';
 import { VaultHeader } from '@/features/authFiles/components/VaultHeader';
 import { VaultPulse } from '@/features/authFiles/components/VaultPulse';
+import { OutageBackoffBanner } from '@/features/authFiles/components/OutageBackoffBanner';
 import { invalidateAuthFileDerivedCaches } from '@/features/authFiles/cacheInvalidation';
 import {
   buildWildcardSearch,
@@ -44,6 +45,7 @@ import { useAuthFilesModels } from '@/features/authFiles/hooks/useAuthFilesModel
 import { useAuthFilesOauth } from '@/features/authFiles/hooks/useAuthFilesOauth';
 import { useAuthFilesPrefixProxyEditor } from '@/features/authFiles/hooks/useAuthFilesPrefixProxyEditor';
 import { useAuthFilesStatusBarCache } from '@/features/authFiles/hooks/useAuthFilesStatusBarCache';
+import { useOutageBackoffs } from '@/features/authFiles/hooks/useOutageBackoffs';
 import {
   isAuthFilesStatusFilterMode,
   isAuthFilesSortMode,
@@ -84,6 +86,7 @@ export function AuthFilesPage() {
   const resolvedTheme: ResolvedTheme = useThemeStore((state) => state.resolvedTheme);
   const pageTransitionLayer = usePageTransitionLayer();
   const isCurrentLayer = pageTransitionLayer ? pageTransitionLayer.status === 'current' : true;
+  const outageBackoffs = useOutageBackoffs(isCurrentLayer);
   const navigate = useNavigate();
 
   const [filter, setFilter] = useState<'all' | string>('all');
@@ -611,6 +614,7 @@ export function AuthFilesPage() {
       />
 
       <VaultPulse files={files} statusBarCache={statusBarCache} />
+      <OutageBackoffBanner snapshot={outageBackoffs} files={files} />
 
       <section className={styles.workbench} aria-label={t('auth_files.title_section')}>
         <ProviderTabs
