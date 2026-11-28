@@ -92,7 +92,8 @@ export function resolveAntigravityBucketLabelKey(
 interface AntigravityBucketLike {
   label: string;
   window?: string;
-  remainingFraction: number;
+  remainingFraction: number | null;
+  disabled?: boolean;
 }
 
 /**
@@ -103,13 +104,34 @@ export function shouldShowAntigravityQuotaAvailable(
   bucket: AntigravityBucketLike,
   groupBuckets: readonly AntigravityBucketLike[]
 ): boolean {
-  if (bucket.remainingFraction !== 1) return false;
+  if (bucket.remainingFraction !== 1 || bucket.disabled) return false;
   if (resolveAntigravityBucketLabelKey(bucket.label, bucket.window) !== 'five_hour_limit') {
     return true;
   }
   return !groupBuckets.some(
     (item) =>
       resolveAntigravityBucketLabelKey(item.label, item.window) === 'weekly_limit' &&
+      item.remainingFraction !== null &&
       item.remainingFraction <= 0
   );
+}
+
+export type AntigravityPlan = 'free' | 'pro' | 'ultra' | 'ultra-lite';
+
+const PLAN_BY_TIER = new Map<string, AntigravityPlan>([
+  ['free-tier', 'free'],
+  ['g1-pro-tier', 'pro'],
+  ['g1-ultra-tier', 'ultra'],
+  ['g1-ultra-lite-tier', 'ultra-lite'],
+  ['free', 'free'],
+  ['pro', 'pro'],
+  ['ultra', 'ultra'],
+  ['ultra-lite', 'ultra-lite'],
+]);
+
+/** Known Antigravity tier ids map to a plan; anything else is shown as given. */
+export function resolveAntigravityTierPlan(
+  tier: string | null | undefined
+): AntigravityPlan | null {
+  return tier ? (PLAN_BY_TIER.get(normalizeText(tier)) ?? null) : null;
 }

@@ -1,23 +1,26 @@
 /**
- * Antigravity 额度渲染体：套餐 chip 行（档位见 cardTier.ts）+ 分组水位条。
+ * Antigravity quota body: what the proxy last saw the official client fetch.
+ * Credits and tier, the summary groups, then the per-model quota, each with
+ * the time the proxy saw it.
  */
 
 import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
-import type { AntigravityQuotaState, AntigravityQuotaSubscription } from '@/types';
-import { InfoTip } from '@/components/ui/Tooltip';
-import { planValueClassForTier, resolveAntigravityCardTier } from '../../cardTier';
+import type { AntigravityQuotaCredits, AntigravityQuotaState } from '@/types';
 import { QuotaMeter } from '../../components/QuotaMeter';
 import { collectQuotaRowInstants, pickUrgentRowId } from '../../resetSchedule';
 import type { QuotaBodyProps } from '../../types';
 import { getNextAntigravityCountdownUpdateDelay } from './countdown';
+import { hasAntigravityRelayData } from './data';
 import {
   resolveAntigravityBucketLabelKey,
   resolveAntigravityGroupLabelKey,
   resolveAntigravityGroupModels,
+  resolveAntigravityTierPlan,
   shouldShowAntigravityQuotaAvailable,
 } from './labels';
+import { formatQueriedAtTime } from './queriedAt';
 
 const formatAntigravityDuration = (t: TFunction, deltaMs: number): string => {
   const totalMinutes = Math.max(1, Math.ceil(deltaMs / 60000));
@@ -46,7 +49,7 @@ const formatAntigravityDuration = (t: TFunction, deltaMs: number): string => {
 };
 
 const formatAntigravityResetLabel = (
-  resetTime: string | undefined,
+  resetTime: string | null | undefined,
   t: TFunction,
   nowMs: number
 ): string => {
@@ -77,48 +80,74 @@ const translateAntigravityQuotaDescription = (
   return value;
 };
 
-const getAntigravityPlanLabel = (
-  subscription: AntigravityQuotaSubscription | null | undefined,
-  t: TFunction
-): string | null => {
-  if (!subscription) return null;
-  if (subscription.plan === 'free') return t('antigravity_subscription.plan_free');
-  if (subscription.plan === 'pro') return t('antigravity_subscription.plan_pro');
-  if (subscription.plan === 'ultra') return t('antigravity_subscription.plan_ultra');
-  if (subscription.plan === 'ultra-lite') return t('antigravity_subscription.plan_ultra_lite');
-  return (
-    subscription.tierName ||
-    subscription.tierId ||
-    (subscription.plan === 'unknown' ? t('antigravity_subscription.plan_unknown') : null)
-  );
+const getAntigravityPlanLabel = (tier: string | null, t: TFunction): string | null => {
+  const plan = resolveAntigravityTierPlan(tier);
+  if (plan === 'free') return t('antigravity_subscription.plan_free');
+  if (plan === 'pro') return t('antigravity_subscription.plan_pro');
+  if (plan === 'ultra') return t('antigravity_subscription.plan_ultra');
+  if (plan === 'ultra-lite') return t('antigravity_subscription.plan_ultra_lite');
+  return tier;
 };
+
+const toPercent = (fraction: number | null): number | null =>
+  fraction === null ? null : Math.max(0, Math.min(1, fraction)) * 100;
+
+function CreditsRow({
+  credits,
+  classes,
+  t,
+}: {
+  credits: AntigravityQuotaCredits;
+  classes: QuotaBodyProps<AntigravityQuotaState>['classes'];
+  t: TFunction;
+}) {
+  const planLabel = getAntigravityPlanLabel(credits.tier, t);
+  const time = formatQueriedAtTime(credits.queriedAt);
+  if (!planLabel && !credits.availableCredits) return null;
+  const plan = resolveAntigravityTierPlan(credits.tier);
+  const isPremiumPlan = plan === 'ultra' || plan === 'ultra-lite';
+
+  return (
+    <div className={classes.codexPlan}>
+      {planLabel && (
+        <span className={classes.codexPlanItem}>
+          <span className={classes.codexPlanLabel}>{t('antigravity_quota.plan_label')}</span>
+          <span className={isPremiumPlan ? classes.premiumPlanValue : classes.codexPlanValue}>
+            {planLabel}
+          </span>
+        </span>
+      )}
+      {credits.availableCredits && (
+        <span className={classes.codexPlanItem}>
+          <span className={classes.codexPlanLabel}>{t('antigravity_quota.credits_label')}</span>
+          <span className={classes.codexPlanValue}>{credits.availableCredits}</span>
+        </span>
+      )}
+      {time && <span className={classes.quotaAsOf}>{t('antigravity_quota.as_of', { time })}</span>}
+    </div>
+  );
+}
 
 export function AntigravityQuotaBody({ quota, classes }: QuotaBodyProps<AntigravityQuotaState>) {
   const { t } = useTranslation();
-  const groups = quota.groups ?? [];
-  const planLabel = getAntigravityPlanLabel(quota.subscription, t);
-  const planValueClass = planValueClassForTier(
-    resolveAntigravityCardTier(quota.subscription?.plan),
-    classes
-  );
-  const serverTimeOffsetMs = quota.serverTimeOffsetMs ?? 0;
+  const groups = useMemo(() => quota.groups ?? [], [quota.groups]);
+  const models = useMemo(() => quota.models ?? [], [quota.models]);
   const resetTimestamps = useMemo(
     () =>
-      (quota.groups ?? []).flatMap((group) =>
-        group.buckets
-          .map((bucket) => (bucket.resetTime ? new Date(bucket.resetTime).getTime() : Number.NaN))
-          .filter(Number.isFinite)
-      ),
-    [quota.groups]
+      [
+        ...groups.flatMap((group) => group.buckets.map((bucket) => bucket.resetAtMs)),
+        ...models.map((model) => model.resetAtMs),
+      ].filter((ms): ms is number => typeof ms === 'number' && Number.isFinite(ms)),
+    [groups, models]
   );
-  // 首屏直接显示准确文案；后续 effect 会在最近的分钟边界更新并重新排程。
-  const [nowMs, setNowMs] = useState(() => Date.now() + serverTimeOffsetMs);
+  // The first render shows the right text; the effect then wakes on minute boundaries.
+  const [nowMs, setNowMs] = useState(() => Date.now());
 
   useEffect(() => {
     let timeoutId: ReturnType<typeof setTimeout> | undefined;
 
     const updateCountdown = () => {
-      const currentNowMs = Date.now() + serverTimeOffsetMs;
+      const currentNowMs = Date.now();
       setNowMs(currentNowMs);
       const delay = getNextAntigravityCountdownUpdateDelay(resetTimestamps, currentNowMs);
       if (delay !== null) {
@@ -130,98 +159,143 @@ export function AntigravityQuotaBody({ quota, classes }: QuotaBodyProps<Antigrav
     return () => {
       if (timeoutId !== undefined) clearTimeout(timeoutId);
     };
-  }, [resetTimestamps, serverTimeOffsetMs]);
+  }, [resetTimestamps]);
 
-  // Ranked against this provider's own server-corrected clock rather than the
-  // shared one, so the final-hour warning and the countdown always agree.
+  // Ranked against the same clock as the countdown, so the final-hour warning
+  // and the countdown always agree.
   const soonestRowId = useMemo(
     () => pickUrgentRowId(collectQuotaRowInstants('antigravity', quota), nowMs),
     [quota, nowMs]
   );
 
+  if (!hasAntigravityRelayData(quota)) {
+    return <div className={classes.quotaMessage}>{t('antigravity_quota.relay_empty')}</div>;
+  }
+
+  const summaryTime = formatQueriedAtTime(quota.summaryQueriedAt);
+  const modelsTime = formatQueriedAtTime(quota.modelsQueriedAt);
+
   return (
     <>
-      {planLabel && (
-        <div className={classes.codexPlan}>
-          <span className={classes.codexPlanItem} data-quota-plan="">
-            <span className={classes.codexPlanLabel}>{t('antigravity_quota.plan_label')}</span>
-            <span className={planValueClass}>{planLabel}</span>
-          </span>
+      {quota.credits && <CreditsRow credits={quota.credits} classes={classes} t={t} />}
+
+      {summaryTime && (
+        <div className={classes.quotaAsOf}>
+          {t('antigravity_quota.summary_as_of', { time: summaryTime })}
         </div>
       )}
-      {groups.length === 0 ? (
+      {summaryTime && groups.length === 0 && (
         <div className={classes.quotaMessage}>{t('antigravity_quota.empty_models')}</div>
-      ) : (
-        groups.map((group) => {
-          const groupLabel = translateAntigravityQuotaLabel(
-            group.label,
-            resolveAntigravityGroupLabelKey(group.label),
-            t
-          );
-          const groupModels = resolveAntigravityGroupModels(group.label, group.description);
-          const groupDescription = groupModels
-            ? t('antigravity_quota.group_models_description', {
-                models: groupModels.join(', '),
-              })
-            : translateAntigravityQuotaDescription(group.description, t);
+      )}
+      {groups.map((group) => {
+        const groupLabel = translateAntigravityQuotaLabel(
+          group.label,
+          resolveAntigravityGroupLabelKey(group.label),
+          t
+        );
+        const groupModels = resolveAntigravityGroupModels(group.label, group.description);
+        const groupDescription = groupModels
+          ? t('antigravity_quota.group_models_description', {
+              models: groupModels.join(', '),
+            })
+          : translateAntigravityQuotaDescription(group.description, t);
 
-          return (
-            <div key={group.id} className={classes.antigravityQuotaGroup}>
-              <div className={classes.antigravityQuotaGroupHeader}>
-                {/* 分组覆盖哪些模型：标题后的 InfoTip，两个宿主里都紧跟标题 */}
-                <span>
-                  <span className={classes.antigravityQuotaGroupTitle}>{groupLabel}</span>
-                  {groupDescription && <InfoTip content={groupDescription} label={groupLabel} />}
-                </span>
-              </div>
-              {group.buckets.map((bucket, index) => {
-                const clamped = Math.max(0, Math.min(1, bucket.remainingFraction));
-                const percent = clamped * 100;
-                const percentLabel = shouldShowAntigravityQuotaAvailable(bucket, group.buckets)
-                  ? t('antigravity_quota.quota_available')
-                  : t('antigravity_quota.remaining_percent', {
-                      percent: Math.round(percent),
-                    });
-                const resetLabel = formatAntigravityResetLabel(bucket.resetTime, t, nowMs);
-                const bucketLabel = translateAntigravityQuotaLabel(
-                  bucket.label,
-                  resolveAntigravityBucketLabelKey(bucket.label, bucket.window),
-                  t
-                );
-                const bucketDescription = translateAntigravityQuotaDescription(
-                  bucket.description,
-                  t
-                );
-
-                const soon = bucket.id === soonestRowId;
-
-                return (
-                  <div key={bucket.id} className={classes.quotaRow}>
-                    <div className={classes.quotaRowHeader}>
-                      <span className={classes.quotaModel} title={bucketDescription}>
-                        {bucketLabel}
-                      </span>
-                      <div className={classes.quotaMeta}>
-                        <span className={classes.quotaPercent}>{percentLabel}</span>
-                        <span
-                          className={
-                            soon
-                              ? `${classes.quotaReset} ${classes.quotaResetRelativeSoon}`
-                              : classes.quotaReset
-                          }
-                          title={soon ? t('quota_management.soonest_row_hint') : undefined}
-                        >
-                          {resetLabel}
-                        </span>
-                      </div>
-                    </div>
-                    <QuotaMeter percent={percent} classes={classes} index={index} />
-                  </div>
-                );
-              })}
+        return (
+          <div key={group.id} className={classes.antigravityQuotaGroup}>
+            <div className={classes.antigravityQuotaGroupHeader}>
+              <span className={classes.antigravityQuotaGroupTitle}>{groupLabel}</span>
+              {groupDescription && (
+                <span className={classes.antigravityQuotaGroupDescription}>{groupDescription}</span>
+              )}
             </div>
-          );
-        })
+            {group.buckets.map((bucket, index) => {
+              const percent = toPercent(bucket.remainingFraction);
+              const percentLabel =
+                percent === null
+                  ? (bucket.remainingAmount ?? '-')
+                  : shouldShowAntigravityQuotaAvailable(bucket, group.buckets)
+                    ? t('antigravity_quota.quota_available')
+                    : t('antigravity_quota.remaining_percent', {
+                        percent: Math.round(percent),
+                      });
+              const resetLabel = formatAntigravityResetLabel(bucket.resetTime, t, nowMs);
+              const bucketLabel = translateAntigravityQuotaLabel(
+                bucket.label,
+                resolveAntigravityBucketLabelKey(bucket.label, bucket.window),
+                t
+              );
+              const bucketDescription = translateAntigravityQuotaDescription(bucket.description, t);
+
+              const soon = bucket.id === soonestRowId;
+
+              return (
+                <div key={bucket.id} className={classes.quotaRow}>
+                  <div className={classes.quotaRowHeader}>
+                    <span className={classes.quotaModel} title={bucketDescription}>
+                      {bucketLabel}
+                    </span>
+                    <div className={classes.quotaMeta}>
+                      <span className={classes.quotaPercent}>{percentLabel}</span>
+                      <span
+                        className={
+                          soon
+                            ? `${classes.quotaReset} ${classes.quotaResetRelativeSoon}`
+                            : classes.quotaReset
+                        }
+                        title={soon ? t('quota_management.soonest_row_hint') : undefined}
+                      >
+                        {resetLabel}
+                      </span>
+                    </div>
+                  </div>
+                  <QuotaMeter percent={percent} classes={classes} index={index} />
+                </div>
+              );
+            })}
+          </div>
+        );
+      })}
+
+      {modelsTime && (
+        <div className={classes.antigravityQuotaGroup}>
+          <div className={classes.antigravityQuotaGroupHeader}>
+            <span className={classes.antigravityQuotaGroupTitle}>
+              {t('antigravity_quota.models_title')}
+            </span>
+            <span className={classes.quotaAsOf}>
+              {t('antigravity_quota.as_of', { time: modelsTime })}
+            </span>
+          </div>
+          {models.length === 0 ? (
+            <div className={classes.quotaMessage}>{t('antigravity_quota.empty_models')}</div>
+          ) : (
+            models.map((model, index) => {
+              const percent = toPercent(model.remainingFraction);
+              return (
+                <div key={model.model} className={classes.quotaRow}>
+                  <div className={classes.quotaRowHeader}>
+                    <span className={classes.quotaModel} title={model.model}>
+                      {model.displayName ?? model.model}
+                    </span>
+                    <div className={classes.quotaMeta}>
+                      <span className={classes.quotaPercent}>
+                        {percent === null
+                          ? '-'
+                          : t('antigravity_quota.remaining_percent', {
+                              percent: Math.round(percent),
+                            })}
+                      </span>
+                      <span className={classes.quotaReset}>
+                        {formatAntigravityResetLabel(model.resetTime, t, nowMs)}
+                      </span>
+                    </div>
+                  </div>
+                  <QuotaMeter percent={percent} classes={classes} index={index} />
+                </div>
+              );
+            })
+          )}
+        </div>
       )}
     </>
   );
