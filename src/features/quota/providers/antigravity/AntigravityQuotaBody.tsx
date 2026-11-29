@@ -1,7 +1,7 @@
 /**
  * Antigravity quota body: what the proxy last saw the official client fetch.
- * Credits and tier, the summary groups, then the per-model quota, each with
- * the time the proxy saw it.
+ * Credits and tier, the summary groups, then the per-model quota, with the
+ * time Antigravity asked: once when every part agrees, else per part.
  */
 
 import { useEffect, useMemo, useState } from 'react';
@@ -92,18 +92,38 @@ const getAntigravityPlanLabel = (tier: string | null, t: TFunction): string | nu
 const toPercent = (fraction: number | null): number | null =>
   fraction === null ? null : Math.max(0, Math.min(1, fraction)) * 100;
 
+const hasCreditsRow = (credits: AntigravityQuotaCredits | null | undefined, t: TFunction) =>
+  Boolean(credits && (getAntigravityPlanLabel(credits.tier, t) || credits.availableCredits));
+
+type AskedAtProps = {
+  time: string;
+  label: 'antigravity_quota.asked_at' | 'antigravity_quota.summary_asked_at';
+  classes: QuotaBodyProps<AntigravityQuotaState>['classes'];
+  t: TFunction;
+};
+
+/** When the Antigravity client asked; the proxy only copied the answer. */
+function AskedAt({ time, label, classes, t }: AskedAtProps) {
+  return (
+    <span className={classes.quotaAsOf} title={t('antigravity_quota.asked_at_hint')}>
+      {t(label, { time })}
+    </span>
+  );
+}
+
 function CreditsRow({
   credits,
+  time,
   classes,
   t,
 }: {
   credits: AntigravityQuotaCredits;
+  /** Null when one shared time covers every part. */
+  time: string | null;
   classes: QuotaBodyProps<AntigravityQuotaState>['classes'];
   t: TFunction;
 }) {
   const planLabel = getAntigravityPlanLabel(credits.tier, t);
-  const time = formatQueriedAtTime(credits.queriedAt);
-  if (!planLabel && !credits.availableCredits) return null;
   const plan = resolveAntigravityTierPlan(credits.tier);
   const isPremiumPlan = plan === 'ultra' || plan === 'ultra-lite';
 
@@ -123,7 +143,7 @@ function CreditsRow({
           <span className={classes.codexPlanValue}>{credits.availableCredits}</span>
         </span>
       )}
-      {time && <span className={classes.quotaAsOf}>{t('antigravity_quota.as_of', { time })}</span>}
+      {time && <AskedAt time={time} label="antigravity_quota.asked_at" classes={classes} t={t} />}
     </div>
   );
 }
@@ -172,16 +192,39 @@ export function AntigravityQuotaBody({ quota, classes }: QuotaBodyProps<Antigrav
     return <div className={classes.quotaMessage}>{t('antigravity_quota.relay_empty')}</div>;
   }
 
+  const credits = hasCreditsRow(quota.credits, t) ? quota.credits : null;
+  const creditsTime = formatQueriedAtTime(credits?.queriedAt);
   const summaryTime = formatQueriedAtTime(quota.summaryQueriedAt);
   const modelsTime = formatQueriedAtTime(quota.modelsQueriedAt);
+  const times = [creditsTime, summaryTime, modelsTime].filter(
+    (time): time is string => time !== null
+  );
+  const sharedTime = times.length > 0 && times.every((time) => time === times[0]) ? times[0] : null;
 
   return (
     <>
-      {quota.credits && <CreditsRow credits={quota.credits} classes={classes} t={t} />}
+      {sharedTime && (
+        <div>
+          <AskedAt time={sharedTime} label="antigravity_quota.asked_at" classes={classes} t={t} />
+        </div>
+      )}
+      {credits && (
+        <CreditsRow
+          credits={credits}
+          time={sharedTime ? null : creditsTime}
+          classes={classes}
+          t={t}
+        />
+      )}
 
-      {summaryTime && (
-        <div className={classes.quotaAsOf}>
-          {t('antigravity_quota.summary_as_of', { time: summaryTime })}
+      {summaryTime && !sharedTime && (
+        <div>
+          <AskedAt
+            time={summaryTime}
+            label="antigravity_quota.summary_asked_at"
+            classes={classes}
+            t={t}
+          />
         </div>
       )}
       {summaryTime && groups.length === 0 && (
@@ -262,9 +305,14 @@ export function AntigravityQuotaBody({ quota, classes }: QuotaBodyProps<Antigrav
             <span className={classes.antigravityQuotaGroupTitle}>
               {t('antigravity_quota.models_title')}
             </span>
-            <span className={classes.quotaAsOf}>
-              {t('antigravity_quota.as_of', { time: modelsTime })}
-            </span>
+            {!sharedTime && (
+              <AskedAt
+                time={modelsTime}
+                label="antigravity_quota.asked_at"
+                classes={classes}
+                t={t}
+              />
+            )}
           </div>
           {models.length === 0 ? (
             <div className={classes.quotaMessage}>{t('antigravity_quota.empty_models')}</div>

@@ -17,7 +17,7 @@ import {
   isThemeSurfaceIconProvider,
 } from '@/features/authFiles/constants';
 import { bindQuotaClasses } from '../types';
-import { QUOTA_ADAPTERS, type QuotaCardState } from '../providers';
+import { QUOTA_ADAPTERS, isQuotaRefreshable, type QuotaCardState } from '../providers';
 import { isQuotaRefreshDisabled, type QuotaFileEntry } from '../logic';
 import { useClaudeResetGrants } from '../providers/claude/ClaudeResetGrants';
 import { ClaudeResetGrantDialog } from '../providers/claude/ClaudeResetGrantDialog';
@@ -26,6 +26,7 @@ import { hasClaudeUsageData } from '../providers/claude/data';
 import { CodexCreditOverageDialog } from '../providers/codex/CodexCreditOverageDialog';
 import { CodexCreditOverageRow } from '../providers/codex/CodexCreditOverageRow';
 import { useCodexCreditOverage } from '../providers/codex/useCodexCreditOverage';
+import { useAntigravityQuotaFeed } from '../providers/antigravity/useAntigravityQuotaFeed';
 import bodyStyles from './QuotaBody.module.scss';
 import styles from './QuotaCard.module.scss';
 
@@ -82,6 +83,11 @@ export function QuotaCard(props: QuotaCardProps) {
 
   const status = quota?.status ?? 'idle';
   const loading = status === 'loading';
+  // Antigravity cards follow the proxy's record on their own: no refresh, no
+  // load-on-click, and an idle card is simply waiting for the first read.
+  const refreshable = isQuotaRefreshable(adapter);
+  const awaitingFeed = !refreshable && status === 'idle';
+  useAntigravityQuotaFeed(entry.type === 'antigravity' ? file : null, canRefresh);
   const claudeReset = useClaudeResetGrants(
     file,
     entry.type === 'claude' && status !== 'idle',
@@ -175,7 +181,7 @@ export function QuotaCard(props: QuotaCardProps) {
       </header>
 
       <div className={styles.body}>
-        {status === 'idle' ? (
+        {status === 'idle' && !awaitingFeed ? (
           <button
             type="button"
             className={styles.idleBody}
@@ -185,7 +191,7 @@ export function QuotaCard(props: QuotaCardProps) {
             <IconRefreshCw size={15} aria-hidden="true" className={styles.idleGlyph} />
             <span className={styles.idleHint}>{t(`${adapter.i18nPrefix}.idle`)}</span>
           </button>
-        ) : loading && !retainedClaudeUsage ? (
+        ) : (loading || awaitingFeed) && !retainedClaudeUsage ? (
           <div className={styles.skeleton} aria-busy="true">
             <span className={styles.srOnly}>{t(`${adapter.i18nPrefix}.loading`)}</span>
             {[0, 1].map((row) => (
@@ -224,7 +230,7 @@ export function QuotaCard(props: QuotaCardProps) {
         )}
       </div>
 
-      {status !== 'idle' && !glance && (
+      {status !== 'idle' && !glance && refreshable && (
         <footer className={styles.actionRow}>
           {entry.type === 'claude' && (
             <button

@@ -59,6 +59,11 @@ export interface QuotaProviderData<TState, TData> {
   enrichQuota?: (file: AuthFileItem, data: TData, t: TFunction) => Promise<TData>;
   resetQuota?: (file: AuthFileItem, t: TFunction, creditId: string) => Promise<TState>;
   canResetQuota?: (quota: TState) => boolean;
+  /**
+   * False when the card updates on its own and offers no refresh or
+   * load-on-click. Defaults to true.
+   */
+  refreshable?: boolean;
   storeSelector: (state: QuotaStore) => Record<string, TState>;
   storeSetter: keyof QuotaStore;
   buildLoadingState: () => TState;

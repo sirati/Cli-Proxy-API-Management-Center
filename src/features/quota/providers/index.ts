@@ -48,6 +48,7 @@ export interface QuotaAdapter {
   enrichQuota?: (file: AuthFileItem, data: unknown, t: TFunction) => Promise<unknown>;
   resetQuota?: (file: AuthFileItem, t: TFunction, creditId: string) => Promise<QuotaCardState>;
   canResetQuota?: (quota: QuotaCardState) => boolean;
+  refreshable?: boolean;
   storeSelector: (state: QuotaStore) => Record<string, QuotaCardState>;
   storeSetter: keyof QuotaStore;
   buildLoadingState: () => QuotaCardState;
@@ -75,6 +76,10 @@ export const QUOTA_ADAPTERS: Record<QuotaProviderType, QuotaAdapter> = {
 export type QuotaMapUpdater = (
   updater: (prev: Record<string, QuotaCardState>) => Record<string, QuotaCardState>
 ) => void;
+
+/** Whether the card offers refresh and load-on-click. */
+export const isQuotaRefreshable = (adapter: Pick<QuotaAdapter, 'refreshable'>): boolean =>
+  adapter.refreshable !== false;
 
 /** 取 adapter 对应的 store setter（getState 直读，不建立订阅）。 */
 export const getQuotaSetter = (adapter: QuotaAdapter): QuotaMapUpdater =>

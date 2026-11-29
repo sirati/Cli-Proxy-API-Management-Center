@@ -66,6 +66,9 @@ export const ANTIGRAVITY_CONFIG: QuotaProviderData<AntigravityQuotaState, Antigr
   i18nPrefix: 'antigravity_quota',
   filterFn: (file) => isAntigravityFile(file) && !isDisabledAuthFile(file),
   fetchQuota: fetchAntigravityQuota,
+  // The proxy only copies what the Antigravity client fetched; cards follow
+  // that record on their own (see quotaFeed.ts), so there is nothing to refresh.
+  refreshable: false,
   storeSelector: (state) => state.antigravityQuota,
   storeSetter: 'setAntigravityQuota',
   buildLoadingState: () => ({ status: 'loading', ...emptyData() }),

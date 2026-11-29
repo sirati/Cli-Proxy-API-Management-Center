@@ -6,7 +6,7 @@
 
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
-import { beforeAll, describe, expect, spyOn, test } from 'bun:test';
+import { beforeAll, beforeEach, describe, expect, spyOn, test } from 'bun:test';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import i18n from '@/i18n';
@@ -24,7 +24,13 @@ import {
 } from '@/features/quota/providers/antigravity/data';
 import { resolveAntigravityTierPlan } from '@/features/quota/providers/antigravity/labels';
 import { formatQueriedAtTime } from '@/features/quota/providers/antigravity/queriedAt';
+import {
+  ANTIGRAVITY_QUOTA_POLL_MS,
+  createAntigravityQuotaFeed,
+} from '@/features/quota/providers/antigravity/quotaFeed';
+import { QUOTA_ADAPTERS, isQuotaRefreshable } from '@/features/quota/providers';
 import { QUOTA_CLASS_KEYS, bindQuotaClasses } from '@/features/quota/types';
+import { useQuotaStore } from '@/stores/useQuotaStore';
 import type { AntigravityQuotaState, AuthFileItem } from '@/types';
 import { DAY_MS, HOUR_MS, MINUTE_MS } from '@/utils/time/durations';
 
@@ -248,7 +254,7 @@ describe('relay quota response', () => {
 });
 
 describe('loading Antigravity quota', () => {
-  test('reads only the proxy endpoint, once for overlapping cards, again on refresh', async () => {
+  test('reads only the proxy endpoint, once for overlapping cards, again on the next read', async () => {
     const get = spyOn(apiClient, 'get').mockResolvedValue(payload);
     const request = spyOn(apiCallApi, 'request');
     const t = i18n.t.bind(i18n);
@@ -301,13 +307,16 @@ describe('AntigravityQuotaBody', () => {
     expect(render(successState(1))).toContain(emptyText);
   });
 
-  test('shows summary, per-model quota and credits with the time each was seen', () => {
+  test('shows summary, per-model quota and credits under one asked-at time', () => {
     const time = formatQueriedAtTime(queriedAt) as string;
     const markup = render(successState(0));
 
     expect(markup).not.toContain(emptyText);
-    expect(markup).toContain(`<div class="quotaAsOf">Summary as of ${time}</div>`);
-    expect(markup.match(new RegExp(`>as of ${time}<`, 'g'))).toHaveLength(2);
+    // Every part was asked in the same minute, so one line covers them all.
+    expect(markup.match(/Antigravity asked at/g)).toHaveLength(1);
+    expect(markup).toContain(`>Antigravity asked at ${time}</span>`);
+    expect(markup).toContain('title="When the Antigravity client last fetched this quota');
+    expect(markup).not.toContain('Summary:');
 
     // Summary buckets: the paused 5-hour bucket is not reported as available.
     expect(markup).toContain('Gemini models');
@@ -329,13 +338,211 @@ describe('AntigravityQuotaBody', () => {
     expect(markup).toContain(`<span class="codexPlanValue">${amount(25000)}</span>`);
   });
 
+  test('gives each part its own asked-at time when they differ', () => {
+    const at = (minute: number) => new Date(2026, 10, 28, 14, minute).toISOString();
+    const state = successState(0);
+    const markup = render({
+      ...state,
+      summaryQueriedAt: at(32),
+      modelsQueriedAt: at(30),
+      credits: state.credits ? { ...state.credits, queriedAt: at(31) } : null,
+    });
+    const time = (minute: number) => formatQueriedAtTime(at(minute)) as string;
+    expect(markup).toContain(`>Summary: Antigravity asked at ${time(32)}</span>`);
+    expect(markup).toContain(`>Antigravity asked at ${time(30)}</span>`);
+    expect(markup).toContain(`>Antigravity asked at ${time(31)}</span>`);
+    expect(markup.match(/Antigravity asked at/g)).toHaveLength(3);
+  });
+
   test('leaves out a part the proxy has not seen', () => {
     const state = successState(0);
     const markup = render({ ...state, modelsQueriedAt: null, credits: null });
-    expect(markup).toContain('Summary as of');
+    expect(markup).toContain(`>Antigravity asked at ${formatQueriedAtTime(queriedAt)}</span>`);
     expect(markup).not.toContain('>Models</span>');
     expect(markup).not.toContain('title="gemini-3-pro"');
     expect(markup).not.toContain('premiumPlanValue');
+  });
+});
+
+describe('Antigravity quota feed', () => {
+  type Timer = { fn: () => void; ms: number };
+
+  const setup = (list: () => Promise<ReturnType<typeof normalizeAntigravityRelayQuota>>) => {
+    const deferred: (() => void)[] = [];
+    const timers: Timer[] = [];
+    const cleared: unknown[] = [];
+    let hidden = false;
+    const calls = { count: 0 };
+    const feed = createAntigravityQuotaFeed({
+      list: () => {
+        calls.count += 1;
+        return list();
+      },
+      defer: (fn) => deferred.push(fn),
+      setTimer: (fn, ms) => {
+        timers.push({ fn, ms });
+        return timers.length;
+      },
+      clearTimer: (id) => cleared.push(id),
+      isHidden: () => hidden,
+    });
+    const flush = async () => {
+      deferred.splice(0).forEach((fn) => fn());
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    };
+    const tick = async () => {
+      timers.at(-1)?.fn();
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    };
+    return {
+      feed,
+      calls,
+      timers,
+      cleared,
+      flush,
+      tick,
+      hide: (value: boolean) => (hidden = value),
+    };
+  };
+  const quotaOf = (name: string) => useQuotaStore.getState().antigravityQuota[name];
+  const credentials = () => normalizeAntigravityRelayQuota(payload);
+
+  beforeEach(() => {
+    useQuotaStore.getState().clearQuotaCache();
+  });
+
+  test('loads every mounted card with one read, on its own', async () => {
+    const harness = setup(async () => credentials());
+    harness.feed.subscribe(() => file('antigravity-a.json', 'ag-1'));
+    harness.feed.subscribe(() => file('antigravity-b.json', 'ag-2'));
+
+    expect(harness.calls.count).toBe(0);
+    await harness.flush();
+
+    expect(harness.calls.count).toBe(1);
+    expect(harness.timers).toHaveLength(1);
+    expect(harness.timers[0].ms).toBe(ANTIGRAVITY_QUOTA_POLL_MS);
+    expect(quotaOf('antigravity-a.json')?.status).toBe('success');
+    expect(quotaOf('antigravity-a.json')?.summaryQueriedAt).toBe(queriedAt);
+    expect(quotaOf('antigravity-b.json')?.status).toBe('success');
+    expect(quotaOf('antigravity-b.json')?.summaryQueriedAt).toBeNull();
+  });
+
+  test('re-reads while visible and keeps the shown record during the read', async () => {
+    let release: (() => void) | undefined;
+    let first = true;
+    const harness = setup(() => {
+      if (first) {
+        first = false;
+        return Promise.resolve(credentials());
+      }
+      return new Promise((resolve) => {
+        release = () => resolve(credentials());
+      });
+    });
+    harness.feed.subscribe(() => file('antigravity-a.json', 'ag-1'));
+    await harness.flush();
+    const shown = quotaOf('antigravity-a.json');
+
+    await harness.tick();
+    expect(harness.calls.count).toBe(2);
+    expect(quotaOf('antigravity-a.json')).toBe(shown);
+    release?.();
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(quotaOf('antigravity-a.json')?.status).toBe('success');
+
+    harness.hide(true);
+    await harness.tick();
+    expect(harness.calls.count).toBe(2);
+  });
+
+  test('stops its timer when the last card goes away', async () => {
+    const harness = setup(async () => credentials());
+    const offA = harness.feed.subscribe(() => file('antigravity-a.json', 'ag-1'));
+    const offB = harness.feed.subscribe(() => file('antigravity-b.json', 'ag-2'));
+    await harness.flush();
+    offA();
+    expect(harness.cleared).toEqual([]);
+    offB();
+    expect(harness.cleared).toEqual([1]);
+    expect(harness.feed.subscriberCount()).toBe(0);
+  });
+
+  test('a failed read keeps a shown record and reports it only on empty cards', async () => {
+    let fail = false;
+    const harness = setup(async () => {
+      if (fail) throw Object.assign(new Error('Not Found'), { status: 404 });
+      return credentials();
+    });
+    harness.feed.subscribe(() => file('antigravity-a.json', 'ag-1'));
+    await harness.flush();
+    fail = true;
+    harness.feed.subscribe(() => file('antigravity-c.json', 'ag-3'));
+    await harness.flush();
+
+    expect(quotaOf('antigravity-a.json')?.status).toBe('success');
+    expect(quotaOf('antigravity-c.json')).toMatchObject({ status: 'error', errorStatus: 404 });
+  });
+
+  test('a read that outlives its session writes nothing', async () => {
+    let release: (() => void) | undefined;
+    const harness = setup(
+      () =>
+        new Promise((resolve) => {
+          release = () => resolve(credentials());
+        })
+    );
+    harness.feed.subscribe(() => file('antigravity-a.json', 'ag-1'));
+    await harness.flush();
+    expect(quotaOf('antigravity-a.json')?.status).toBe('loading');
+    useQuotaStore.getState().clearQuotaCache();
+    release?.();
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(quotaOf('antigravity-a.json')).toBeUndefined();
+  });
+});
+
+describe('Antigravity cards offer no refresh', () => {
+  const source = (path: string) => readFileSync(join(import.meta.dir, '..', path), 'utf8');
+
+  test('only the Antigravity adapter opts out of refresh', () => {
+    expect(isQuotaRefreshable(QUOTA_ADAPTERS.antigravity)).toBe(false);
+    for (const [type, adapter] of Object.entries(QUOTA_ADAPTERS)) {
+      if (type !== 'antigravity') expect(isQuotaRefreshable(adapter)).toBe(true);
+    }
+  });
+
+  // Both hosts import SCSS modules, which bun:test cannot bind, so the wiring
+  // is checked in their source.
+  test('the quota page card follows the feed and hides refresh and load-on-click', () => {
+    const card = source('src/features/quota/components/QuotaCard.tsx');
+    expect(card).toContain(
+      "useAntigravityQuotaFeed(entry.type === 'antigravity' ? file : null, canRefresh);"
+    );
+    expect(card).toContain("const awaitingFeed = !refreshable && status === 'idle';");
+    expect(card).toContain("{status === 'idle' && !awaitingFeed ? (");
+    expect(card).toContain("{status !== 'idle' && refreshable && (");
+  });
+
+  test('the auth-file quota section follows the feed and hides refresh', () => {
+    const section = source('src/features/authFiles/components/AuthFileQuotaSection.tsx');
+    expect(section).toContain("quotaType === 'antigravity' ? file : null,");
+    expect(section).toContain(
+      "const showRefreshQuotaAction = refreshable && quotaStatus !== 'idle';"
+    );
+    expect(section).toContain(
+      "quotaStatus === 'loading' || (quotaStatus === 'idle' && !refreshable)"
+    );
+    expect(section).toContain('if (disableControls || !refreshable) return;');
+  });
+
+  test('batch and single-card refresh skip Antigravity', () => {
+    expect(source('src/features/quota/hooks/useQuotaBatchLoader.ts')).toContain(
+      'requested.filter(({ type }) => isQuotaRefreshable(QUOTA_ADAPTERS[type]))'
+    );
+    expect(source('src/features/quota/hooks/useQuotaActions.ts')).toContain(
+      '!isQuotaRefreshable(adapter)'
+    );
   });
 });
 
