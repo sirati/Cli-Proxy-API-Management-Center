@@ -49,10 +49,10 @@ export function toAntigravityQuotaData(
   };
 }
 
-/** True once the proxy has recorded any part of this credential's quota. */
+/** True once the proxy has recorded any displayed part of this credential's quota. */
 export const hasAntigravityRelayData = (
-  quota: Pick<AntigravityQuotaState, 'summaryQueriedAt' | 'modelsQueriedAt' | 'credits'>
-): boolean => Boolean(quota.summaryQueriedAt || quota.modelsQueriedAt || quota.credits?.queriedAt);
+  quota: Pick<AntigravityQuotaState, 'summaryQueriedAt' | 'credits'>
+): boolean => Boolean(quota.summaryQueriedAt || quota.credits?.queriedAt);
 
 /**
  * Reads the proxy's record; a refresh re-reads it and never reaches Google.

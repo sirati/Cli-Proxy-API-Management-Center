@@ -307,12 +307,12 @@ describe('AntigravityQuotaBody', () => {
     expect(render(successState(1))).toContain(emptyText);
   });
 
-  test('shows summary, per-model quota and credits under one asked-at time', () => {
+  test('shows overall summary buckets and credits under one asked-at time without per-model rows', () => {
     const time = formatQueriedAtTime(queriedAt) as string;
     const markup = render(successState(0));
 
     expect(markup).not.toContain(emptyText);
-    // Every part was asked in the same minute, so one line covers them all.
+    // Every displayed part was asked in the same minute, so one line covers them all.
     expect(markup.match(/Antigravity asked at/g)).toHaveLength(1);
     expect(markup).toContain(`>Antigravity asked at ${time}</span>`);
     expect(markup).toContain('title="When the Antigravity client last fetched this quota');
@@ -325,20 +325,18 @@ describe('AntigravityQuotaBody', () => {
     expect(markup).toContain('100% remaining');
     expect(markup).not.toContain('Quota available');
 
-    // Per-model rows.
-    expect(markup).toContain('>Models</span>');
-    expect(markup).toContain('Gemini 3 Pro');
-    expect(markup).toContain('80% remaining');
-    expect(markup).toContain('Refreshes in 3h 10m');
-    expect(markup).toContain('title="claude-sonnet-4-6">claude-sonnet-4-6</span>');
-    expect(markup).toContain('0% remaining');
+    // Individual per-model rows are omitted; summary groups already represent them.
+    expect(markup).not.toContain('>Models</span>');
+    expect(markup).not.toContain('title="gemini-3-pro"');
+    expect(markup).not.toContain('80% remaining');
+    expect(markup).not.toContain('title="claude-sonnet-4-6"');
 
     // Tier and credits.
     expect(markup).toContain('<span class="premiumPlanValue">Ultra</span>');
     expect(markup).toContain(`<span class="codexPlanValue">${amount(25000)}</span>`);
   });
 
-  test('gives each part its own asked-at time when they differ', () => {
+  test('gives summary and credits their own asked-at time when they differ', () => {
     const at = (minute: number) => new Date(2026, 10, 28, 14, minute).toISOString();
     const state = successState(0);
     const markup = render({
@@ -349,18 +347,36 @@ describe('AntigravityQuotaBody', () => {
     });
     const time = (minute: number) => formatQueriedAtTime(at(minute)) as string;
     expect(markup).toContain(`>Summary: Antigravity asked at ${time(32)}</span>`);
-    expect(markup).toContain(`>Antigravity asked at ${time(30)}</span>`);
     expect(markup).toContain(`>Antigravity asked at ${time(31)}</span>`);
-    expect(markup.match(/Antigravity asked at/g)).toHaveLength(3);
+    expect(markup).not.toContain(`>Antigravity asked at ${time(30)}</span>`);
+    expect(markup.match(/Antigravity asked at/g)).toHaveLength(2);
   });
 
-  test('leaves out a part the proxy has not seen', () => {
+  test('ignores a different modelsQueriedAt when summary and credits agree', () => {
+    const at = (minute: number) => new Date(2026, 10, 28, 14, minute).toISOString();
+    const state = successState(0);
+    const markup = render({
+      ...state,
+      summaryQueriedAt: at(32),
+      modelsQueriedAt: at(30),
+      credits: state.credits ? { ...state.credits, queriedAt: at(32) } : null,
+    });
+    const time = formatQueriedAtTime(at(32)) as string;
+    expect(markup).toContain(`>Antigravity asked at ${time}</span>`);
+    expect(markup.match(/Antigravity asked at/g)).toHaveLength(1);
+    expect(markup).not.toContain('Summary:');
+  });
+
+  test('leaves out credits when absent and shows empty state if only per-model data exists', () => {
     const state = successState(0);
     const markup = render({ ...state, modelsQueriedAt: null, credits: null });
     expect(markup).toContain(`>Antigravity asked at ${formatQueriedAtTime(queriedAt)}</span>`);
     expect(markup).not.toContain('>Models</span>');
     expect(markup).not.toContain('title="gemini-3-pro"');
     expect(markup).not.toContain('premiumPlanValue');
+
+    const modelsOnly = render({ ...state, summaryQueriedAt: null, groups: [], credits: null });
+    expect(modelsOnly).toContain(emptyText);
   });
 });
 

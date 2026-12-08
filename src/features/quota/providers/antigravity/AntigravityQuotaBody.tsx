@@ -1,7 +1,8 @@
 /**
  * Antigravity quota body: what the proxy last saw the official client fetch.
- * Credits and tier, the summary groups, then the per-model quota, with the
- * time Antigravity asked: once when every part agrees, else per part.
+ * Credits and tier, then the summary groups, with the time Antigravity asked:
+ * once when every part agrees, else per part. Per-model rows are omitted
+ * because models within a group share the same summary buckets.
  */
 
 import { useEffect, useMemo, useState } from 'react';
@@ -151,14 +152,12 @@ function CreditsRow({
 export function AntigravityQuotaBody({ quota, classes }: QuotaBodyProps<AntigravityQuotaState>) {
   const { t } = useTranslation();
   const groups = useMemo(() => quota.groups ?? [], [quota.groups]);
-  const models = useMemo(() => quota.models ?? [], [quota.models]);
   const resetTimestamps = useMemo(
     () =>
-      [
-        ...groups.flatMap((group) => group.buckets.map((bucket) => bucket.resetAtMs)),
-        ...models.map((model) => model.resetAtMs),
-      ].filter((ms): ms is number => typeof ms === 'number' && Number.isFinite(ms)),
-    [groups, models]
+      groups
+        .flatMap((group) => group.buckets.map((bucket) => bucket.resetAtMs))
+        .filter((ms): ms is number => typeof ms === 'number' && Number.isFinite(ms)),
+    [groups]
   );
   // The first render shows the right text; the effect then wakes on minute boundaries.
   const [nowMs, setNowMs] = useState(() => Date.now());
@@ -188,17 +187,14 @@ export function AntigravityQuotaBody({ quota, classes }: QuotaBodyProps<Antigrav
     [quota, nowMs]
   );
 
-  if (!hasAntigravityRelayData(quota)) {
-    return <div className={classes.quotaMessage}>{t('antigravity_quota.relay_empty')}</div>;
-  }
-
   const credits = hasCreditsRow(quota.credits, t) ? quota.credits : null;
   const creditsTime = formatQueriedAtTime(credits?.queriedAt);
   const summaryTime = formatQueriedAtTime(quota.summaryQueriedAt);
-  const modelsTime = formatQueriedAtTime(quota.modelsQueriedAt);
-  const times = [creditsTime, summaryTime, modelsTime].filter(
-    (time): time is string => time !== null
-  );
+  if (!hasAntigravityRelayData(quota) || (!credits && !summaryTime)) {
+    return <div className={classes.quotaMessage}>{t('antigravity_quota.relay_empty')}</div>;
+  }
+
+  const times = [creditsTime, summaryTime].filter((time): time is string => time !== null);
   const sharedTime = times.length > 0 && times.every((time) => time === times[0]) ? times[0] : null;
 
   return (
@@ -298,53 +294,6 @@ export function AntigravityQuotaBody({ quota, classes }: QuotaBodyProps<Antigrav
           </div>
         );
       })}
-
-      {modelsTime && (
-        <div className={classes.antigravityQuotaGroup}>
-          <div className={classes.antigravityQuotaGroupHeader}>
-            <span className={classes.antigravityQuotaGroupTitle}>
-              {t('antigravity_quota.models_title')}
-            </span>
-            {!sharedTime && (
-              <AskedAt
-                time={modelsTime}
-                label="antigravity_quota.asked_at"
-                classes={classes}
-                t={t}
-              />
-            )}
-          </div>
-          {models.length === 0 ? (
-            <div className={classes.quotaMessage}>{t('antigravity_quota.empty_models')}</div>
-          ) : (
-            models.map((model, index) => {
-              const percent = toPercent(model.remainingFraction);
-              return (
-                <div key={model.model} className={classes.quotaRow}>
-                  <div className={classes.quotaRowHeader}>
-                    <span className={classes.quotaModel} title={model.model}>
-                      {model.displayName ?? model.model}
-                    </span>
-                    <div className={classes.quotaMeta}>
-                      <span className={classes.quotaPercent}>
-                        {percent === null
-                          ? '-'
-                          : t('antigravity_quota.remaining_percent', {
-                              percent: Math.round(percent),
-                            })}
-                      </span>
-                      <span className={classes.quotaReset}>
-                        {formatAntigravityResetLabel(model.resetTime, t, nowMs)}
-                      </span>
-                    </div>
-                  </div>
-                  <QuotaMeter percent={percent} classes={classes} index={index} />
-                </div>
-              );
-            })
-          )}
-        </div>
-      )}
     </>
   );
 }
