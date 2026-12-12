@@ -226,8 +226,13 @@ export function QuotaCard(props: QuotaCardProps) {
         )}
       </div>
 
-      {!glance && entry.type === 'claude' && (
+      {!glance && (entry.type === 'claude' || entry.type === 'codex') && (
         <BankedReset
+          codexCredits={
+            entry.type === 'codex'
+              ? ((quota as CodexQuotaState | undefined)?.rateLimitResetCreditsAvailableCount ?? 0)
+              : undefined
+          }
           key={claudeReset.key}
           authIndex={claudeReset.authIndex ?? ''}
           name={file.name}
@@ -256,7 +261,7 @@ export function QuotaCard(props: QuotaCardProps) {
               type="button"
               className={styles.actionPill}
               onClick={onReset}
-              disabled={!canRefresh || loading || resetting}
+              disabled={!canRefresh || loading || resetting || autoActive}
               title={t('codex_quota.reset_button')}
             >
               <IconRefreshCw size={13} className={resetting ? styles.spinning : undefined} />

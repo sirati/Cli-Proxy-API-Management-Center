@@ -7,6 +7,7 @@ import { moveGrant, orderedGrants, type ResetPlan } from './bankedQueue';
 import styles from './BankedReset.module.scss';
 
 interface Props {
+  codexCredits?: number;
   authIndex: string;
   name: string;
   grants: readonly AnthropicResetGrant[];
@@ -14,7 +15,7 @@ interface Props {
   onActive: (value: boolean) => void;
 }
 
-export function BankedReset({ authIndex, name, grants, disabled, onActive }: Props) {
+export function BankedReset({ codexCredits, authIndex, name, grants, disabled, onActive }: Props) {
   const { t } = useTranslation();
   const now = useNow();
   const [session] = useState(() => apiClient.getConnectionRevision());
@@ -25,7 +26,10 @@ export function BankedReset({ authIndex, name, grants, disabled, onActive }: Pro
   const [failed, setFailed] = useState(false);
   const [reload, setReload] = useState(0);
   const url = '/credentials/banked-reset?' + new URLSearchParams({ auth_index: authIndex, name });
+  const codex = codexCredits !== undefined;
+  const count = codex ? Math.min(64, Math.max(0, Math.floor(codexCredits))) : 0;
   const eligible = orderedGrants(grants, now);
+  const hasOptions = codex ? count > 0 : eligible.length > 0;
   const state =
     plan?.until &&
     Date.parse(plan.until) <= now &&
@@ -81,13 +85,14 @@ export function BankedReset({ authIndex, name, grants, disabled, onActive }: Pro
       setBusy(false);
     }
   };
-  if (!authIndex || (!eligible.length && !active && (!plan || plan.state === 'off'))) return null;
+  if (!authIndex || (!hasOptions && !active && (!plan || plan.state === 'off'))) return null;
   const label = (id: string) => grants.find((g) => g.id === id)?.label || id;
-  const valid =
-    draft?.length &&
-    draft.every((id) =>
-      eligible.some((g) => g.id === id && g.resetsLeft >= draft.filter((x) => x === id).length)
-    );
+  const valid = codex
+    ? draft && draft.length > 0 && draft.length <= count
+    : draft?.length &&
+      draft.every((id) =>
+        eligible.some((g) => g.id === id && g.resetsLeft >= draft.filter((x) => x === id).length)
+      );
   const queue = draft ?? (active ? plan?.grants : undefined);
   return (
     <section className={styles.box}>
@@ -99,11 +104,11 @@ export function BankedReset({ authIndex, name, grants, disabled, onActive }: Pro
             {t('banked.reload')}
           </button>
         )}
-        {plan && !failed && !active && !draft && eligible.length > 0 && state !== 'unknown' && (
+        {plan && !failed && !active && !draft && hasOptions && state !== 'unknown' && (
           <button
             type="button"
             disabled={disabled || busy}
-            onClick={() => setDraft([eligible[0].id])}
+            onClick={() => setDraft([codex ? 'codex_rate_limits' : eligible[0].id])}
           >
             {t('banked.setup')}
           </button>
@@ -118,59 +123,84 @@ export function BankedReset({ authIndex, name, grants, disabled, onActive }: Pro
       {active && plan?.until && (
         <span>{t('banked.until', { time: new Date(plan.until).toLocaleString() })}</span>
       )}
-      {draft && <p>{t('banked.help')}</p>}
-      {queue?.map((id, i) => (
-        <div className={styles.row} key={i}>
-          <span>
-            {i + 1}. {label(id)}
-          </span>
-          {draft && (
-            <>
-              <button
-                type="button"
-                aria-label={t('banked.up')}
-                disabled={!i || busy}
-                onClick={() => setDraft(moveGrant(draft, i, -1))}
-              >
-                ↑
-              </button>
-              <button
-                type="button"
-                aria-label={t('banked.down')}
-                disabled={i === draft.length - 1 || busy}
-                onClick={() => setDraft(moveGrant(draft, i, 1))}
-              >
-                ↓
-              </button>
-              <button
-                type="button"
-                aria-label={t('banked.remove')}
-                disabled={busy}
-                onClick={() => setDraft(draft.filter((_, j) => i !== j))}
-              >
-                ×
-              </button>
-            </>
-          )}
-        </div>
-      ))}
+      {draft && <p>{t(codex ? 'banked.codexHelp' : 'banked.help')}</p>}
+      {codex && draft && (
+        <label>
+          {t('banked.maxUses')}{' '}
+          <select
+            disabled={busy}
+            value={draft.length}
+            onChange={(event) =>
+              setDraft(Array(Number(event.target.value)).fill('codex_rate_limits'))
+            }
+          >
+            {Array.from({ length: count }, (_, i) => (
+              <option key={i} value={i + 1}>
+                {i + 1}
+              </option>
+            ))}
+          </select>
+        </label>
+      )}
+      {codex && active && (
+        <span>
+          {t('banked.maxUses')} {queue?.length}
+        </span>
+      )}
+      {!codex &&
+        queue?.map((id, i) => (
+          <div className={styles.row} key={i}>
+            <span>
+              {i + 1}. {label(id)}
+            </span>
+            {draft && (
+              <>
+                <button
+                  type="button"
+                  aria-label={t('banked.up')}
+                  disabled={!i || busy}
+                  onClick={() => setDraft(moveGrant(draft, i, -1))}
+                >
+                  ↑
+                </button>
+                <button
+                  type="button"
+                  aria-label={t('banked.down')}
+                  disabled={i === draft.length - 1 || busy}
+                  onClick={() => setDraft(moveGrant(draft, i, 1))}
+                >
+                  ↓
+                </button>
+                <button
+                  type="button"
+                  aria-label={t('banked.remove')}
+                  disabled={busy}
+                  onClick={() => setDraft(draft.filter((_, j) => i !== j))}
+                >
+                  ×
+                </button>
+              </>
+            )}
+          </div>
+        ))}
       {draft && (
         <>
-          {eligible.map((g) => (
-            <button
-              type="button"
-              key={g.id}
-              disabled={
-                busy ||
-                draft.length >= 64 ||
-                draft.filter((id) => id === g.id).length >= g.resetsLeft
-              }
-              onClick={() => setDraft([...draft, g.id])}
-            >
-              + {label(g.id)} ·{' '}
-              {g.endsAt ? new Date(g.endsAt).toLocaleString() : t('claude_reset.expiry_unknown')}
-            </button>
-          ))}
+          {!codex &&
+            eligible.map((g) => (
+              <button
+                type="button"
+                key={g.id}
+                disabled={
+                  busy ||
+                  draft.length >= 64 ||
+                  draft.filter((id) => id === g.id).length >= g.resetsLeft
+                }
+                onClick={() => setDraft([...draft, g.id])}
+              >
+                + {label(g.id)} ·{' '}
+                {g.endsAt ? new Date(g.endsAt).toLocaleString() : t('claude_reset.expiry_unknown')}
+              </button>
+            ))}
           <label>
             {t('banked.duration')}{' '}
             <select
