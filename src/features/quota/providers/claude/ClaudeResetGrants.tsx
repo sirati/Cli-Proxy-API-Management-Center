@@ -140,6 +140,9 @@ export function useClaudeResetGrants(
     }
   };
   return {
+    key,
+    authIndex,
+    pending: Boolean(pending),
     count: status?.grants.reduce((sum, grant) => sum + grant.resetsLeft, 0) ?? null,
     grants,
     loading: !status && !message && !pending,

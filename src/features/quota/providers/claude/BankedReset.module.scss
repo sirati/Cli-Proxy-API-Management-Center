@@ -1,0 +1,42 @@
+.box {
+  display: grid;
+  gap: 6px;
+  font-size: 12px;
+  border-top: 1px solid var(--border-color);
+  padding-top: 8px;
+  overflow-wrap: anywhere;
+  p {
+    margin: 0;
+    line-height: 1.5;
+  }
+  button,
+  select {
+    color: var(--text-primary);
+    background: var(--bg-secondary);
+    border: 1px solid var(--border-color);
+    border-radius: 8px;
+    padding: 5px 8px;
+    font: inherit;
+    cursor: pointer;
+    &:hover:enabled {
+      border-color: var(--primary-color);
+    }
+    &:disabled {
+      opacity: 0.5;
+      cursor: default;
+    }
+  }
+}
+.row {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  flex-wrap: wrap;
+  span {
+    flex: 1;
+    min-width: 6em;
+  }
+  button:last-child {
+    margin-left: auto;
+  }
+}

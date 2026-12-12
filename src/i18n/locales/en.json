@@ -2538,6 +2538,29 @@
       "moreQuickConnect": "More quick-connect partners"
     }
   },
+  "banked": {
+    "title": "Auto reset",
+    "off": "Off",
+    "armed": "Enabled",
+    "waiting": "Used one · waiting for recovery",
+    "used": "Queue complete",
+    "expired": "Permission expired",
+    "unknown": "Outcome unknown. Check usage before re-enabling.",
+    "declined": "Reset declined · paused",
+    "reload": "Reload",
+    "setup": "Set up",
+    "stop": "Turn off",
+    "error": "Could not verify permission. Reload before editing.",
+    "until": "Until {{time}}",
+    "help": "Spend one entry when the shared 5-hour or weekly budget runs out, even with this tab closed. Model-only limits never trigger a reset. The first suggestion expires soonest.",
+    "up": "Move up",
+    "down": "Move down",
+    "remove": "Remove",
+    "duration": "Allow for",
+    "hours": "{{count}} h",
+    "noExpiry": "Until queue is empty",
+    "enable": "Enable ({{count}})"
+  },
   "claude_reset": {
     "expiry_title": "Manual reset expiry ({{timezone}})",
     "grant_number": "Grant {{index}}",

@@ -21,6 +21,7 @@ import { QUOTA_ADAPTERS, type QuotaCardState } from '../providers';
 import { isQuotaRefreshDisabled, type QuotaFileEntry } from '../logic';
 import { useClaudeResetGrants } from '../providers/claude/ClaudeResetGrants';
 import { ClaudeResetGrantDialog } from '../providers/claude/ClaudeResetGrantDialog';
+import { BankedReset } from '../providers/claude/BankedReset';
 import { ClaudeResetGrantDetails } from '../providers/claude/ClaudeResetGrantDetails';
 import { hasClaudeUsageData } from '../providers/claude/data';
 import { CodexCreditOverageDialog } from '../providers/codex/CodexCreditOverageDialog';
@@ -69,6 +70,7 @@ export function QuotaCard(props: QuotaCardProps) {
   const { t } = useTranslation();
   const adapter = QUOTA_ADAPTERS[entry.type];
   const file = entry.file;
+  const [autoActive, setAutoActive] = useState(false);
   const retainedClaudeUsage =
     entry.type === 'claude' && hasClaudeUsageData(quota as ClaudeQuotaState | undefined);
   const displayName = getQuotaDisplayName(file);
@@ -224,13 +226,23 @@ export function QuotaCard(props: QuotaCardProps) {
         )}
       </div>
 
+      {!glance && entry.type === 'claude' && (
+        <BankedReset
+          key={claudeReset.key}
+          authIndex={claudeReset.authIndex ?? ''}
+          name={file.name}
+          grants={claudeReset.grants}
+          disabled={!canRefresh || loading || resetting || claudeReset.busy || claudeReset.pending}
+          onActive={setAutoActive}
+        />
+      )}
       {status !== 'idle' && !glance && (
         <footer className={styles.actionRow}>
           {entry.type === 'claude' && (
             <button
               type="button"
               className={styles.actionPill}
-              disabled={claudeReset.blocked}
+              disabled={claudeReset.blocked || autoActive}
               onClick={claudeReset.openDialog}
               aria-haspopup="dialog"
               title={t(`claude_reset.${claudeReset.buttonLabel}`)}

@@ -2529,6 +2529,29 @@
       "moreQuickConnect": "更多快速接入"
     }
   },
+  "banked": {
+    "title": "自动重置",
+    "off": "关闭",
+    "armed": "已开启",
+    "waiting": "已使用一次，等待恢复",
+    "used": "队列已完成",
+    "expired": "授权已过期",
+    "unknown": "结果未知，请先检查用量再开启。",
+    "declined": "重置被拒，已暂停",
+    "reload": "重新加载",
+    "setup": "设置",
+    "stop": "关闭",
+    "error": "无法确认授权，请重新加载。",
+    "until": "截至 {{time}}",
+    "help": "共享的 5 小时或每周额度用尽时自动使用一次，关闭页面后仍有效。单个模型的限制不会触发。默认优先使用最早过期的重置。",
+    "up": "上移",
+    "down": "下移",
+    "remove": "移除",
+    "duration": "授权时长",
+    "hours": "{{count}} 小时",
+    "noExpiry": "直到队列为空",
+    "enable": "开启（{{count}} 次）"
+  },
   "claude_reset": {
     "expiry_title": "主动重置过期时间（{{timezone}}）",
     "grant_number": "第 {{index}} 批",

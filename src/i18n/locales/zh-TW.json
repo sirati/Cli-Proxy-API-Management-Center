@@ -2529,6 +2529,29 @@
       "moreQuickConnect": "更多快速接入"
     }
   },
+  "banked": {
+    "title": "自動重設",
+    "off": "關閉",
+    "armed": "已開啟",
+    "waiting": "已使用一次，等待恢復",
+    "used": "佇列已完成",
+    "expired": "授權已過期",
+    "unknown": "結果未知，請先檢查用量再開啟。",
+    "declined": "重設遭拒，已暫停",
+    "reload": "重新載入",
+    "setup": "設定",
+    "stop": "關閉",
+    "error": "無法確認授權，請重新載入。",
+    "until": "截至 {{time}}",
+    "help": "共用的 5 小時或每週額度用盡時自動使用一次，關閉頁面後仍有效。單一模型的限制不會觸發。預設優先使用最早到期的重設。",
+    "up": "上移",
+    "down": "下移",
+    "remove": "移除",
+    "duration": "授權時間",
+    "hours": "{{count}} 小時",
+    "noExpiry": "直到佇列為空",
+    "enable": "開啟（{{count}} 次）"
+  },
   "claude_reset": {
     "expiry_title": "主動重置過期時間（{{timezone}}）",
     "grant_number": "第 {{index}} 批",
