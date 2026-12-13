@@ -120,7 +120,8 @@
     "plugins": "Plugins",
     "config_management": "Config Panel",
     "logs": "Logs Viewer",
-    "system_info": "System Information"
+    "system_info": "System Information",
+    "peers": "Peer Links"
   },
   "nav_groups": {
     "operate": "Operate",
@@ -140,7 +141,8 @@
     "plugins": "Install, update & configure",
     "logs": "Request tracing",
     "config_management": "Gateway configuration",
-    "system_info": "Runtime & diagnostics"
+    "system_info": "Runtime & diagnostics",
+    "peers": "Proxy-to-proxy mesh"
   },
   "dashboard": {
     "hero_verdict_good": "All systems steady",

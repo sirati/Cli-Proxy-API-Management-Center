@@ -120,7 +120,8 @@
     "plugins": "플러그인",
     "config_management": "설정 패널",
     "logs": "로그 뷰어",
-    "system_info": "시스템 정보"
+    "system_info": "시스템 정보",
+    "peers": "피어 링크"
   },
   "nav_groups": {
     "operate": "운영",
@@ -140,7 +141,8 @@
     "plugins": "설치, 업데이트 및 설정",
     "logs": "요청 추적",
     "config_management": "게이트웨이 설정",
-    "system_info": "런타임 및 진단"
+    "system_info": "런타임 및 진단",
+    "peers": "프록시 간 메시"
   },
   "dashboard": {
     "hero_verdict_good": "모든 시스템 정상",
