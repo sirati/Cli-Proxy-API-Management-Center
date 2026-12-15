@@ -170,6 +170,7 @@ export type VisualConfigValues = {
   googleUltraClientVersion: string;
   devinModelCatalog: string;
   routingSessionAffinitySubagents: boolean;
+  routingClaudeWeeklyResetFirst: boolean;
   saveCooldownStatus: boolean;
   transientErrorCooldownSeconds: string;
   videoResultAuthCacheTTL: string;
@@ -290,6 +291,7 @@ export const DEFAULT_VISUAL_VALUES: VisualConfigValues = {
   googleUltraClientVersion: '',
   devinModelCatalog: '',
   routingSessionAffinitySubagents: true,
+  routingClaudeWeeklyResetFirst: false,
   saveCooldownStatus: false,
   transientErrorCooldownSeconds: '',
   videoResultAuthCacheTTL: '',
