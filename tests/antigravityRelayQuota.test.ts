@@ -378,7 +378,7 @@ describe('AntigravityQuotaBody', () => {
     expect(markup).not.toContain('title="claude-sonnet-4-6"');
 
     // Tier and credits.
-    expect(markup).toContain('<span class="premiumPlanValue">Ultra</span>');
+    expect(markup).toContain('<span class="elitePlanValue">Ultra</span>');
     expect(markup).toContain(`<span class="codexPlanValue">${amount(25000)}</span>`);
   });
 

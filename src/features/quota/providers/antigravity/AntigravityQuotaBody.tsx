@@ -9,6 +9,8 @@ import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
 import type { AntigravityQuotaCredits, AntigravityQuotaState } from '@/types';
+import { InfoTip } from '@/components/ui/Tooltip';
+import { planValueClassForTier, resolveAntigravityCardTier } from '../../cardTier';
 import { QuotaMeter } from '../../components/QuotaMeter';
 import { collectQuotaRowInstants, pickUrgentRowId } from '../../resetSchedule';
 import type { QuotaBodyProps } from '../../types';
@@ -126,16 +128,14 @@ function CreditsRow({
 }) {
   const planLabel = getAntigravityPlanLabel(credits.tier, t);
   const plan = resolveAntigravityTierPlan(credits.tier);
-  const isPremiumPlan = plan === 'ultra' || plan === 'ultra-lite';
+  const planValueClass = planValueClassForTier(resolveAntigravityCardTier(plan), classes);
 
   return (
     <div className={classes.codexPlan}>
       {planLabel && (
-        <span className={classes.codexPlanItem}>
+        <span className={classes.codexPlanItem} data-quota-plan="">
           <span className={classes.codexPlanLabel}>{t('antigravity_quota.plan_label')}</span>
-          <span className={isPremiumPlan ? classes.premiumPlanValue : classes.codexPlanValue}>
-            {planLabel}
-          </span>
+          <span className={planValueClass}>{planLabel}</span>
         </span>
       )}
       {credits.availableCredits && (
@@ -190,7 +190,7 @@ export function AntigravityQuotaBody({ quota, classes }: QuotaBodyProps<Antigrav
   const credits = hasCreditsRow(quota.credits, t) ? quota.credits : null;
   const creditsTime = formatQueriedAtTime(credits?.queriedAt);
   const summaryTime = formatQueriedAtTime(quota.summaryQueriedAt);
-  if (!hasAntigravityRelayData(quota) || (!credits && !summaryTime)) {
+  if ((!hasAntigravityRelayData(quota) || (!credits && !summaryTime)) && groups.length === 0) {
     return <div className={classes.quotaMessage}>{t('antigravity_quota.relay_empty')}</div>;
   }
 
@@ -242,10 +242,10 @@ export function AntigravityQuotaBody({ quota, classes }: QuotaBodyProps<Antigrav
         return (
           <div key={group.id} className={classes.antigravityQuotaGroup}>
             <div className={classes.antigravityQuotaGroupHeader}>
-              <span className={classes.antigravityQuotaGroupTitle}>{groupLabel}</span>
-              {groupDescription && (
-                <span className={classes.antigravityQuotaGroupDescription}>{groupDescription}</span>
-              )}
+              <span>
+                <span className={classes.antigravityQuotaGroupTitle}>{groupLabel}</span>
+                {groupDescription && <InfoTip content={groupDescription} label={groupLabel} />}
+              </span>
             </div>
             {group.buckets.map((bucket, index) => {
               const percent = toPercent(bucket.remainingFraction);

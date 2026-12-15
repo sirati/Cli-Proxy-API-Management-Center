@@ -98,7 +98,7 @@ const xaiBilling = (
 
 const antigravityQuota = (plan: string, remaining: [number, number]): AntigravityQuotaState => ({
   status: 'success',
-  subscription: { plan, tierName: null, tierId: null },
+  credits: { queriedAt: new Date().toISOString(), tier: plan, availableCredits: null },
   groups: [
     {
       id: 'gemini',
