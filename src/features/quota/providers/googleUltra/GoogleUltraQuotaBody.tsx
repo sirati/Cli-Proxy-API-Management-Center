@@ -11,14 +11,19 @@ export function GoogleUltraQuotaBody({ quota, classes }: QuotaBodyProps<GoogleUl
         <div key={group.id} className={classes.antigravityQuotaGroup}>
           <div className={classes.antigravityQuotaGroupTitle}>{group.label}</div>
           {group.buckets.map((bucket, index) => {
-            const percent = Number((bucket.remainingFraction * 100).toFixed(2));
+            const percent =
+              bucket.remainingFraction === null
+                ? null
+                : Number((bucket.remainingFraction * 100).toFixed(2));
             return (
               <div key={bucket.id} className={classes.quotaRow}>
                 <div className={classes.quotaRowHeader}>
                   <span className={classes.quotaModel}>{bucket.label}</span>
                   <div className={classes.quotaMeta}>
                     <span className={classes.quotaPercent}>
-                      {t('plugin_quota.remaining_percent', { percent })}
+                      {percent === null
+                        ? '-'
+                        : t('plugin_quota.remaining_percent', { percent })}
                     </span>
                     {bucket.resetTime && (
                       <time className={classes.quotaReset} dateTime={bucket.resetTime}>

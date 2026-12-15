@@ -459,8 +459,6 @@
     "idle": "Kotayı Sorgula",
     "loading": "Kota Yükleniyor...",
     "load_failed": "Kota Yüklenemedi: {{message}}",
-    "missing_auth_index": "Kimlik Dosyasında auth_index Eksik",
-    "missing_project_id": "Antigravity Kimlik Bilgisinde project_id Eksik. Projeyi Bulmak için Yeniden Giriş Yap veya Kimlik Bilgisini Yenile.",
     "empty_models": "Kullanılabilir Kota Verisi Yok",
     "plan_label": "Plan",
     "group_gemini_models": "Gemini Modelleri",
