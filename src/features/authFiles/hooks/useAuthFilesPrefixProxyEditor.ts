@@ -305,8 +305,8 @@ const readMinRemaining = (value: unknown): number => {
   return typeof parsed === 'number' && Number.isFinite(parsed) && parsed > 0 ? parsed : 0;
 };
 
-const parseMinRemainingText = (text: string): number | null => {
-  const trimmed = text.trim();
+const parseMinRemainingText = (text: string | undefined): number | null => {
+  const trimmed = (text ?? '').trim();
   if (!trimmed) return 0;
   const parsed = Number(trimmed);
   return Number.isFinite(parsed) && parsed >= 0 && parsed <= 100 ? parsed : null;
@@ -361,12 +361,14 @@ export const buildAuthFileFieldsPatch = (
   }
 
   if (supportsAuthFileUsageGuard(editor.providerKey)) {
-    const nextMinRemaining = parseMinRemainingText(editor.minRemaining);
-    if (nextMinRemaining === null) {
-      throw new Error(resolveError('auth_files.min_remaining_invalid'));
-    }
-    if (nextMinRemaining !== readMinRemaining(original.min_remaining)) {
-      patch.min_remaining = nextMinRemaining;
+    if (editor.minRemaining !== undefined) {
+      const nextMinRemaining = parseMinRemainingText(editor.minRemaining);
+      if (nextMinRemaining === null) {
+        throw new Error(resolveError('auth_files.min_remaining_invalid'));
+      }
+      if (nextMinRemaining !== readMinRemaining(original.min_remaining)) {
+        patch.min_remaining = nextMinRemaining;
+      }
     }
     if (editor.useOnceTouched && editor.useOnce !== (original.use_once === true)) {
       patch.use_once = editor.useOnce;
