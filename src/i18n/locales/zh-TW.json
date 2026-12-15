@@ -452,7 +452,13 @@
     "quota_refresh_failed": "重新整理「{{name}}」的配額失敗：{{message}}",
     "use_once_active": "使用一次至剩餘 {{percent}}%",
     "subscription_lapsed": "訂閱已失效",
-    "subscription_lapsed_hint": "不會向此帳號路由任何請求。用量檢查確認訂閱恢復有效後，路由會自動恢復。"
+    "subscription_lapsed_hint": "不會向此帳號路由任何請求。用量檢查確認訂閱恢復有效後，路由會自動恢復。",
+    "outage_title": "正在等待上游恢復",
+    "outage_hint": "代理會保留這些請求並逐一重試；每次失敗後等待時間加倍（最長 5 分鐘），每次成功後減半。",
+    "outage_next_retry": "{{time}} 後重試",
+    "outage_retrying": "正在重試",
+    "outage_queued": "{{count}} 個請求排隊中",
+    "outage_interval": "退避間隔 {{time}}"
   },
   "antigravity_subscription": {
     "plan_unknown": "未知",

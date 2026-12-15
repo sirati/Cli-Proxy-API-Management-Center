@@ -452,7 +452,13 @@
     "quota_refresh_failed": "刷新 \"{{name}}\" 的额度失败：{{message}}",
     "use_once_active": "使用一次至剩余 {{percent}}%",
     "subscription_lapsed": "订阅已失效",
-    "subscription_lapsed_hint": "不会向此账号路由任何请求。用量检查确认订阅恢复有效后，路由会自动恢复。"
+    "subscription_lapsed_hint": "不会向此账号路由任何请求。用量检查确认订阅恢复有效后，路由会自动恢复。",
+    "outage_title": "正在等待上游恢复",
+    "outage_hint": "代理会保留这些请求并逐个重试；每次失败后等待时间翻倍（最长 5 分钟），每次成功后减半。",
+    "outage_next_retry": "{{time}} 后重试",
+    "outage_retrying": "正在重试",
+    "outage_queued": "{{count}} 个请求排队中",
+    "outage_interval": "退避间隔 {{time}}"
   },
   "antigravity_subscription": {
     "plan_unknown": "未知",

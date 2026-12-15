@@ -455,7 +455,14 @@
     "use_once_label": "Use once",
     "use_once_hint": "Claude and Codex only. Stops request routing when the current weekly window reaches the target or resets. The credential stays enabled for refresh and usage checks. Use the card buttons to start another run.",
     "subscription_lapsed": "Subscription lapsed",
-    "subscription_lapsed_hint": "No requests are routed to this account. Routing resumes once a usage check finds the subscription active again."
+    "subscription_lapsed_hint": "No requests are routed to this account. Routing resumes once a usage check finds the subscription active again.",
+    "outage_title": "Yukarı akış kesintisi bekleniyor",
+    "outage_hint": "Proxy bu istekleri bekletir ve tek tek dener; başarısız denemeden sonra bekleme süresi en fazla 5 dakikaya kadar iki katına çıkar, başarıdan sonra yarıya iner.",
+    "outage_next_retry": "Sonraki deneme {{time}} içinde",
+    "outage_retrying": "Şimdi deneniyor",
+    "outage_queued_one": "{{count}} istek kuyrukta",
+    "outage_queued_other": "{{count}} istek kuyrukta",
+    "outage_interval": "Geri çekilme {{time}}"
   },
   "antigravity_subscription": {
     "plan_unknown": "Bilinmiyor",

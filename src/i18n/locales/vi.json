@@ -454,7 +454,14 @@
     "policy_rules_invalid": "Hoàn thành mỗi quy tắc đã chỉnh sửa với mã trạng thái dương, một hành động và ít nhất một điều kiện khớp không để trống.",
     "use_once_active": "Đang dùng một lần đến {{percent}}%",
     "subscription_lapsed": "Gói đăng ký đã hết hạn",
-    "subscription_lapsed_hint": "Không có yêu cầu nào được định tuyến đến tài khoản này. Định tuyến sẽ tiếp tục khi lần kiểm tra mức sử dụng thấy gói đăng ký hoạt động trở lại."
+    "subscription_lapsed_hint": "Không có yêu cầu nào được định tuyến đến tài khoản này. Định tuyến sẽ tiếp tục khi lần kiểm tra mức sử dụng thấy gói đăng ký hoạt động trở lại.",
+    "outage_title": "Đang chờ dịch vụ phía trên khôi phục",
+    "outage_hint": "Proxy giữ các yêu cầu này và thử lại từng yêu cầu một; thời gian chờ tăng gấp đôi sau mỗi lần thất bại (tối đa 5 phút) và giảm một nửa sau mỗi lần thành công.",
+    "outage_next_retry": "Thử lại sau {{time}}",
+    "outage_retrying": "Đang thử lại",
+    "outage_queued_one": "{{count}} yêu cầu đang chờ",
+    "outage_queued_other": "{{count}} yêu cầu đang chờ",
+    "outage_interval": "Khoảng chờ {{time}}"
   },
   "antigravity_subscription": {
     "plan_unknown": "Không rõ",

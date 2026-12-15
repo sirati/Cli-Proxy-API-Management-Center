@@ -35,6 +35,7 @@ import { ModelRulesEntry } from '@/features/authFiles/components/ModelRulesEntry
 import { ProviderTabs } from '@/features/authFiles/components/ProviderTabs';
 import { VaultHeader } from '@/features/authFiles/components/VaultHeader';
 import { VaultPulse } from '@/features/authFiles/components/VaultPulse';
+import { OutageBackoffBanner } from '@/features/authFiles/components/OutageBackoffBanner';
 import { invalidateAuthFileDerivedCaches } from '@/features/authFiles/cacheInvalidation';
 import { getAuthFileListResults } from '@/features/authFiles/logic';
 import { useAuthFilesData } from '@/features/authFiles/hooks/useAuthFilesData';
@@ -45,6 +46,7 @@ import { buildModelRulesPath } from '@/features/authFiles/modelRules/useModelRul
 import type { ModelRulesKind } from '@/features/authFiles/modelRules/useModelRulesData';
 import { useAuthFilesPrefixProxyEditor } from '@/features/authFiles/hooks/useAuthFilesPrefixProxyEditor';
 import { useAuthFilesStatusBarCache } from '@/features/authFiles/hooks/useAuthFilesStatusBarCache';
+import { useOutageBackoffs } from '@/features/authFiles/hooks/useOutageBackoffs';
 import {
   AUTH_FILES_CARD_LAYOUT_KEY,
   isAuthFilesStatusFilterMode,
@@ -88,6 +90,7 @@ export function AuthFilesPage() {
   const resolvedTheme: ResolvedTheme = useThemeStore((state) => state.resolvedTheme);
   const pageTransitionLayer = usePageTransitionLayer();
   const isCurrentLayer = pageTransitionLayer ? pageTransitionLayer.status === 'current' : true;
+  const outageBackoffs = useOutageBackoffs(isCurrentLayer);
   const navigate = useNavigate();
 
   const [recoveryTarget, setRecoveryTarget] = useState<{ key: string; revision: number } | null>(
@@ -628,6 +631,7 @@ export function AuthFilesPage() {
       />
 
       <VaultPulse files={files} statusBarCache={statusBarCache} />
+      <OutageBackoffBanner snapshot={outageBackoffs} files={files} />
 
       <section className={styles.workbench} aria-label={t('auth_files.title_section')}>
         <ProviderTabs
