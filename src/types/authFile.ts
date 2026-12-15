@@ -77,6 +77,11 @@ export interface AuthFileItem {
   quotaPluginId?: string;
   runtimeOnly?: boolean | string;
   disabled?: boolean;
+  useOnce?: boolean;
+  minRemaining?: number;
+  routingStopped?: boolean;
+  /** Claude subscription lapsed: enabled, but no requests are routed to it. */
+  subscriptionLapsed?: boolean;
   unavailable?: boolean;
   status?: string;
   statusMessage?: string;

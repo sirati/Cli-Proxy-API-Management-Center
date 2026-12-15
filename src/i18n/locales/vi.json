@@ -348,6 +348,15 @@
     "priority_placeholder": "ví dụ 10 hoặc -1",
     "priority_hint": "Chỉ nhận số nguyên. Giá trị không hợp lệ sẽ bị bỏ qua. Giá trị lớn hơn nghĩa là ưu tiên cao hơn.",
     "weight_label": "Trọng số điều phối (weight)",
+    "min_remaining_label": "Hạn mức tuần tối thiểu còn lại (%)",
+    "min_remaining_hint": "Chỉ Claude và Codex. Kiểm tra mỗi 5 phút; khi phần còn lại của cửa sổ tuần thấp hơn tỷ lệ này, thông tin xác thực không được dùng. 0 hoặc để trống là tắt.",
+    "min_remaining_invalid": "Nhập phần trăm từ 0 đến 100",
+    "use_once_to": "Dùng một lần đến {{percent}}%",
+    "routing_active": "Đã bật",
+    "credential_disabled": "Đã tắt",
+    "routing_stopped": "Đã bật, đã dừng định tuyến",
+    "use_once_label": "Dùng một lần",
+    "use_once_hint": "Chỉ Claude và Codex. Dừng định tuyến khi hạn mức tuần đạt mức còn lại đã chọn hoặc được đặt lại. Thông tin xác thực vẫn bật để làm mới và kiểm tra mức sử dụng. Dùng nút trên thẻ để bắt đầu lại.",
     "weight_hint": "Mặc định là 1. Giá trị ≤ 0 sẽ loại credential này khỏi điều phối có trọng số; tối đa 1.000.000.",
     "weight_strategy_note": "Chỉ có hiệu lực khi bật <settingsLink>round robin có trọng số</settingsLink>.",
     "weight_invalid_integer": "Trọng số phải là số nguyên.",
@@ -442,7 +451,10 @@
     "policy_rules_hint": "Các quy tắc tùy chỉnh được ưu tiên theo thứ tự danh sách. Kế thừa hoặc danh sách trống sẽ sử dụng quy tắc kế thừa; điều này không vô hiệu hóa chúng. Mẫu biểu thức chính quy (Regex) dùng cú pháp của Go.",
     "policy_retry_invalid": "Nhập một số nguyên an toàn không âm, hoặc chọn Kế thừa.",
     "policy_aliases_invalid": "Nhập tên model và bí danh không để trống cho mỗi hàng mới hoặc đã chỉnh sửa.",
-    "policy_rules_invalid": "Hoàn thành mỗi quy tắc đã chỉnh sửa với mã trạng thái dương, một hành động và ít nhất một điều kiện khớp không để trống."
+    "policy_rules_invalid": "Hoàn thành mỗi quy tắc đã chỉnh sửa với mã trạng thái dương, một hành động và ít nhất một điều kiện khớp không để trống.",
+    "use_once_active": "Đang dùng một lần đến {{percent}}%",
+    "subscription_lapsed": "Gói đăng ký đã hết hạn",
+    "subscription_lapsed_hint": "Không có yêu cầu nào được định tuyến đến tài khoản này. Định tuyến sẽ tiếp tục khi lần kiểm tra mức sử dụng thấy gói đăng ký hoạt động trở lại."
   },
   "antigravity_subscription": {
     "plan_unknown": "Không rõ",

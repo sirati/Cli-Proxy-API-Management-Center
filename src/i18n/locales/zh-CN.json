@@ -395,6 +395,15 @@
     "priority_placeholder": "例如：10 或 -1",
     "priority_hint": "仅支持整数；非法值会被忽略。数值越大优先级越高。",
     "weight_label": "调度权重（weight）",
+    "min_remaining_label": "每周最低剩余额度 (%)",
+    "min_remaining_hint": "仅限 Claude 和 Codex。每 5 分钟检查一次；每周额度剩余低于此比例时不使用该凭据。0 或留空表示关闭。",
+    "min_remaining_invalid": "请输入 0 到 100 之间的百分比",
+    "use_once_to": "使用一次至剩余 {{percent}}%",
+    "routing_active": "已启用",
+    "credential_disabled": "已禁用",
+    "routing_stopped": "已启用，路由已停止",
+    "use_once_label": "一次性使用",
+    "use_once_hint": "仅限 Claude 和 Codex。当前每周额度达到目标剩余比例或重置时停止请求路由。凭据保持启用，可刷新并检查用量。使用卡片按钮开始新一轮。",
     "weight_tooltip": "默认值为 1；小于或等于 0 时不参与加权调度；最大值为 1,000,000。填入后打开加权轮询设置即可生效。",
     "weight_hint": "默认值为 1；小于或等于 0 时不参与加权调度；最大值为 1,000,000。",
     "weight_strategy_note": "需开启<settingsLink>加权轮询</settingsLink>才会生效。",
@@ -440,7 +449,10 @@
     "quota_refresh_single": "刷新额度",
     "quota_refresh_hint": "仅刷新该认证文件的额度",
     "quota_refresh_success": "已刷新 \"{{name}}\" 的额度",
-    "quota_refresh_failed": "刷新 \"{{name}}\" 的额度失败：{{message}}"
+    "quota_refresh_failed": "刷新 \"{{name}}\" 的额度失败：{{message}}",
+    "use_once_active": "使用一次至剩余 {{percent}}%",
+    "subscription_lapsed": "订阅已失效",
+    "subscription_lapsed_hint": "不会向此账号路由任何请求。用量检查确认订阅恢复有效后，路由会自动恢复。"
   },
   "antigravity_subscription": {
     "plan_unknown": "未知",

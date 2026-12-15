@@ -16,6 +16,11 @@ export type AuthFileStatusDeps = {
     disabled: boolean,
     authIndex?: string
   ) => Promise<{ disabled: boolean }>;
+  startUseOnce?: (
+    name: string,
+    minRemaining: number,
+    authIndex?: string
+  ) => Promise<{ disabled: boolean }>;
   getConnectionRevision: () => number;
   setFiles: Dispatch<SetStateAction<AuthFileItem[]>>;
   setStatusUpdating: Dispatch<SetStateAction<Record<string, boolean>>>;
@@ -51,7 +56,8 @@ export async function toggleAuthFileStatus(
   deps: AuthFileStatusDeps,
   pending: AuthFileStatusPending,
   item: AuthFileItem,
-  enabled: boolean
+  enabled: boolean,
+  useOnceTarget?: number
 ): Promise<void> {
   const revision = adoptRevision(pending, deps);
   const isCurrent = () => revision === deps.getConnectionRevision();
@@ -61,21 +67,34 @@ export async function toggleAuthFileStatus(
   const { name } = item;
   const nextDisabled = !enabled;
   const previousDisabled = item.disabled === true;
-  const withDisabled = (prev: AuthFileItem[], disabled: boolean) =>
-    prev.map((file) => (getAuthFileRefreshKey(file) === key ? { ...file, disabled } : file));
+  const withDisabled = (prev: AuthFileItem[], disabled: boolean, clearRoutingStopped = false) =>
+    prev.map((file) =>
+      getAuthFileRefreshKey(file) === key
+        ? {
+            ...file,
+            disabled,
+            ...(clearRoutingStopped ? { routingStopped: false } : {}),
+          }
+        : file
+    );
   // Settled responses must not touch a list that already belongs to another connection.
-  const setDisabled = (disabled: boolean) =>
-    deps.setFiles((prev) => (isCurrent() ? withDisabled(prev, disabled) : prev));
+  const setDisabled = (disabled: boolean, clearRoutingStopped = false) =>
+    deps.setFiles((prev) =>
+      isCurrent() ? withDisabled(prev, disabled, clearRoutingStopped) : prev
+    );
 
   deps.setStatusUpdating((prev) => ({ ...prev, [key]: true }));
   deps.invalidateInFlightLoads();
   deps.setFiles((prev) => withDisabled(prev, nextDisabled));
 
   try {
-    const res = await deps.setStatus(name, nextDisabled, authIndexOf(item));
+    const res =
+      useOnceTarget !== undefined && deps.startUseOnce
+        ? await deps.startUseOnce(name, useOnceTarget, authIndexOf(item))
+        : await deps.setStatus(name, nextDisabled, authIndexOf(item));
     if (!isCurrent()) return;
     deps.invalidateInFlightLoads();
-    setDisabled(res.disabled);
+    setDisabled(res.disabled, useOnceTarget !== undefined);
     deps.showNotification(
       enabled
         ? deps.t('auth_files.status_enabled_success', { name })
