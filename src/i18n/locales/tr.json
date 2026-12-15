@@ -120,7 +120,8 @@
     "plugins": "Eklentiler",
     "config_management": "Yapılandırma Paneli",
     "logs": "Günlük Görüntüleyici",
-    "system_info": "Sistem Bilgileri"
+    "system_info": "Sistem Bilgileri",
+    "peers": "Peer Links"
   },
   "nav_groups": {
     "operate": "İşlet",
@@ -140,7 +141,8 @@
     "plugins": "Kurulum, güncelleme ve yapılandırma",
     "logs": "İstek İzleme",
     "config_management": "Ağ Geçidi Yapılandırması",
-    "system_info": "Çalışma Zamanı ve Tanılama"
+    "system_info": "Çalışma Zamanı ve Tanılama",
+    "peers": "Proxy-to-proxy mesh"
   },
   "dashboard": {
     "hero_verdict_good": "Tüm Sistemler Dengede",

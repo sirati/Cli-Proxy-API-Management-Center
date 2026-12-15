@@ -23,6 +23,7 @@ import {
 import { MainRoutes } from '@/router/MainRoutes';
 import { authFilesApi, pluginsApi } from '@/services/api';
 import {
+  IconSatellite,
   IconSidebarAuthFiles,
   IconSidebarConfig,
   IconSidebarDashboard,
@@ -66,6 +67,7 @@ const sidebarIcons: Record<string, ReactNode> = {
   aiProviders: <IconSidebarProviders size={18} />,
   authFiles: <IconSidebarAuthFiles size={18} />,
   oauth: <IconSidebarOauth size={18} />,
+  peers: <IconSatellite size={18} />,
   quota: <IconSidebarQuota size={18} />,
   routing: <IconSidebarRouting size={18} />,
   plugins: <IconSidebarPlugins size={18} />,
@@ -665,6 +667,12 @@ export function MainLayout() {
           labelKey: 'nav.routing',
           metaKey: 'nav_meta.routing',
           icon: sidebarIcons.routing,
+        },
+        {
+          path: '/peers',
+          labelKey: 'nav.peers',
+          metaKey: 'nav_meta.peers',
+          icon: sidebarIcons.peers,
         },
         ...(isApiKeyFunConfigured ? [quickStartNavItem] : []),
       ],

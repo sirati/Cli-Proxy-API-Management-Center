@@ -120,7 +120,8 @@
     "plugins": "插件",
     "config_management": "配置面板",
     "logs": "日志",
-    "system_info": "系统信息"
+    "system_info": "系统信息",
+    "peers": "节点互联"
   },
   "nav_groups": {
     "operate": "运行",
@@ -140,7 +141,8 @@
     "plugins": "安装、更新与配置",
     "logs": "请求追踪与排查",
     "config_management": "网关基础配置",
-    "system_info": "运行与诊断信息"
+    "system_info": "运行与诊断信息",
+    "peers": "代理互联网格"
   },
   "dashboard": {
     "hero_verdict_good": "运行平稳",

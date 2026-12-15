@@ -120,7 +120,8 @@
     "plugins": "Plugin",
     "config_management": "Bảng cấu hình",
     "logs": "Trình xem Log",
-    "system_info": "Thông tin hệ thống"
+    "system_info": "Thông tin hệ thống",
+    "peers": "Liên kết Peer"
   },
   "nav_groups": {
     "operate": "Vận hành",
@@ -140,7 +141,8 @@
     "plugins": "Cài đặt, cập nhật & cấu hình",
     "logs": "Truy vết yêu cầu",
     "config_management": "Cấu hình gateway",
-    "system_info": "Runtime & chẩn đoán"
+    "system_info": "Runtime & chẩn đoán",
+    "peers": "Mạng lưới proxy"
   },
   "dashboard": {
     "hero_verdict_good": "Mọi hệ thống ổn định",
