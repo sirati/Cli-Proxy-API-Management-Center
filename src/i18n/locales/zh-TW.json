@@ -2553,6 +2553,31 @@
       "moreQuickConnect": "更多快速接入"
     }
   },
+  "banked": {
+    "title": "自動重設",
+    "off": "關閉",
+    "armed": "已開啟",
+    "waiting": "已使用一次，等待恢復",
+    "used": "佇列已完成",
+    "expired": "授權已過期",
+    "unknown": "結果未知，請先檢查用量再開啟。",
+    "declined": "重設遭拒，已暫停",
+    "reload": "重新載入",
+    "setup": "設定",
+    "stop": "關閉",
+    "error": "無法確認授權，請重新載入。",
+    "until": "截至 {{time}}",
+    "help": "共用週額度尚未用盡時，只能使用 5 小時專用重設。模型限制不會觸發。關閉頁面後仍有效。",
+    "codexHelp": "僅當共用週額度用盡時才重設。單獨觸及 5 小時或模型限制不會消耗重設次數。由 Codex 選擇重設券，關閉頁面後仍有效。",
+    "maxUses": "最多使用次數",
+    "up": "上移",
+    "down": "下移",
+    "remove": "移除",
+    "duration": "授權時間",
+    "hours": "{{count}} 小時",
+    "noExpiry": "直到佇列為空",
+    "enable": "開啟（{{count}} 次）"
+  },
   "claude_reset": {
     "expiry_title": "主動重置過期時間（{{timezone}}）",
     "grant_number": "第 {{index}} 批",

@@ -2563,6 +2563,31 @@
       "moreQuickConnect": "More quick-connect partners"
     }
   },
+  "banked": {
+    "title": "Auto reset",
+    "off": "Off",
+    "armed": "Enabled",
+    "waiting": "Used one · waiting for recovery",
+    "used": "Queue complete",
+    "expired": "Permission expired",
+    "unknown": "Outcome unknown. Check usage before re-enabling.",
+    "declined": "Reset declined · paused",
+    "reload": "Reload",
+    "setup": "Set up",
+    "stop": "Turn off",
+    "error": "Could not verify permission. Reload before editing.",
+    "until": "Until {{time}}",
+    "help": "Only a five-hour-only grant can be used before the shared weekly limit is reached. Model limits never trigger a reset. The queue runs with this tab closed.",
+    "codexHelp": "Only when the shared weekly budget is exhausted. Five-hour and model limits alone never spend a credit. Codex chooses which credit to use, even with this tab closed.",
+    "maxUses": "Maximum uses",
+    "up": "Move up",
+    "down": "Move down",
+    "remove": "Remove",
+    "duration": "Allow for",
+    "hours": "{{count}} h",
+    "noExpiry": "Until queue is empty",
+    "enable": "Enable ({{count}})"
+  },
   "claude_reset": {
     "expiry_title": "Manual reset expiry ({{timezone}})",
     "grant_number": "Grant {{index}}",

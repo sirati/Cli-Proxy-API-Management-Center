@@ -665,6 +665,11 @@ test('card requires an explicit usable grant without recommendation or fallback'
   expect(canChooseResetGrant(multiple, 'a', 'b', 0)).toBe(false);
 });
 
+test('Claude card blocks manual reset dialog while an auto-reset authorization is active', async () => {
+  const card = await Bun.file('src/features/quota/components/QuotaCard.tsx').text();
+  expect(card).toContain('disabled={claudeReset.blocked || autoActive}');
+});
+
 test('account reads map upstream 429 to a sanitized typed rate-limit failure', async () => {
   let calls = 0;
   apiCallApi.request = async () => {
