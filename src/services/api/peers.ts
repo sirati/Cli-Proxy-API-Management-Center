@@ -119,6 +119,78 @@ export interface PeerLinkBundle {
   token: string;
 }
 
+export interface TailscaleDevice {
+  node_id: string;
+  hostname: string;
+  dns_name: string;
+  tailscale_ips: string[];
+  os?: string;
+  online: boolean;
+  active?: boolean;
+}
+
+export type TailscalePairState =
+  | 'idle'
+  | 'waiting_for_peer'
+  | 'incoming_request'
+  | 'verify_code'
+  | 'waiting_for_confirm'
+  | 'paired'
+  | 'cancelled'
+  | 'failed';
+
+export interface TailscalePairSessionView {
+  peer_node_id: string;
+  peer_name: string;
+  peer_ip: string;
+  peer_dns?: string;
+  peer_url?: string;
+  state: TailscalePairState;
+  sas_code?: string;
+  local_confirmed: boolean;
+  remote_confirmed: boolean;
+  expose_providers?: string[];
+  last_error?: string;
+  expires_at: string;
+}
+
+export interface TailscalePeerDiscoveryView {
+  node_id: string;
+  hostname: string;
+  dns_name: string;
+  display_name: string;
+  ip: string;
+  tailscale_ips: string[];
+  os?: string;
+  online: boolean;
+  cliproxy_detected: boolean;
+  remote_server_id?: string;
+  peer_url: string;
+  already_paired: boolean;
+  paired_outbound_id?: string;
+  paired_inbound_id?: string;
+  pair_session?: TailscalePairSessionView;
+}
+
+export interface TailscalePeersResponse {
+  enabled: boolean;
+  backend_state?: string;
+  error?: string;
+  peer_port: number;
+  self?: TailscaleDevice;
+  peers: TailscalePeerDiscoveryView[];
+  sessions?: TailscalePairSessionView[];
+}
+
+export interface TailscalePairStartResponse {
+  session: TailscalePairSessionView;
+}
+
+export interface TailscalePairConfirmResponse {
+  session: TailscalePairSessionView;
+  peers?: PeersStateResponse;
+}
+
 export const peersApi = {
   getPeers: (): Promise<PeersStateResponse> => apiClient.get('/peers'),
 
@@ -141,4 +213,23 @@ export const peersApi = {
     apiClient.delete(`/peers/outbound/${encodeURIComponent(id)}`),
 
   syncNow: (): Promise<PeersStateResponse> => apiClient.post('/peers/sync'),
+
+  getTailscalePeers: (): Promise<TailscalePeersResponse> => apiClient.get('/peers/tailscale'),
+
+  startTailscalePair: (
+    peerNodeId: string,
+    exposeProviders?: string[]
+  ): Promise<TailscalePairStartResponse> =>
+    apiClient.post('/peers/tailscale/pair/start', {
+      peer_node_id: peerNodeId,
+      ...(exposeProviders && exposeProviders.length > 0
+        ? { expose_providers: exposeProviders }
+        : {}),
+    }),
+
+  confirmTailscalePair: (peerNodeId: string): Promise<TailscalePairConfirmResponse> =>
+    apiClient.post('/peers/tailscale/pair/confirm', { peer_node_id: peerNodeId }),
+
+  cancelTailscalePair: (peerNodeId: string): Promise<{ status: string }> =>
+    apiClient.post('/peers/tailscale/pair/cancel', { peer_node_id: peerNodeId }),
 };

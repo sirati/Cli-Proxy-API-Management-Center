@@ -58,4 +58,28 @@ describe('peersApi v8 management contract', () => {
     await peersApi.syncNow();
     expect(post).toHaveBeenCalledWith('/peers/sync');
   });
+
+  test('calls the expected Tailscale discovery and 6-digit SAS pairing endpoints', async () => {
+    const get = mock('get', { enabled: true, peer_port: 8318, peers: [] });
+    const post = mock('post', { session: { peer_node_id: 'node-b', state: 'verify_code', sas_code: '123456' } });
+
+    await peersApi.getTailscalePeers();
+    expect(get).toHaveBeenCalledWith('/peers/tailscale');
+
+    await peersApi.startTailscalePair('node-b', ['claude', 'codex']);
+    expect(post).toHaveBeenCalledWith('/peers/tailscale/pair/start', {
+      peer_node_id: 'node-b',
+      expose_providers: ['claude', 'codex'],
+    });
+
+    await peersApi.confirmTailscalePair('node-b');
+    expect(post).toHaveBeenCalledWith('/peers/tailscale/pair/confirm', {
+      peer_node_id: 'node-b',
+    });
+
+    await peersApi.cancelTailscalePair('node-b');
+    expect(post).toHaveBeenCalledWith('/peers/tailscale/pair/cancel', {
+      peer_node_id: 'node-b',
+    });
+  });
 });

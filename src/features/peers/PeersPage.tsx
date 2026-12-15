@@ -22,6 +22,7 @@ import {
   type PeersStateResponse,
 } from '@/services/api/peers';
 import { useNotificationStore } from '@/stores';
+import { TailscalePeersSection } from './TailscalePeersSection';
 import styles from './PeersPage.module.scss';
 
 interface InboundFormState {
@@ -446,6 +447,16 @@ export function PeersPage() {
           </div>
         </div>
       )}
+
+      <TailscalePeersSection
+        onPeersUpdated={(nextPeers) => {
+          if (nextPeers) {
+            applyResponse(nextPeers);
+          } else {
+            void loadPeers();
+          }
+        }}
+      />
 
       <Card
         title="Inbound Peers (Shared from this proxy)"
