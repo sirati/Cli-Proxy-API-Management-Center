@@ -487,7 +487,11 @@
     "duration_minute": "{{minutes}} мин",
     "duration_less_than_minute": "<1 мин",
     "refresh_button": "Обновить квоту",
-    "fetch_all": "Получить все"
+    "fetch_all": "Получить все",
+    "force_refresh_button": "Принудительно обновить",
+    "force_refresh_hint": "Запустить официальный Antigravity CLI для этого аккаунта, чтобы получить актуальные лимиты",
+    "force_refresh_success": "Квота Antigravity для {{name}} обновлена",
+    "force_refresh_failed": "Не удалось обновить квоту Antigravity для {{name}}: {{message}}"
   },
   "claude_quota": {
     "title": "Квота Claude",

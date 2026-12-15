@@ -291,6 +291,52 @@ describe('loading Antigravity quota', () => {
       get.mockRestore();
     }
   });
+
+  test('explicit force refresh targets one account via POST then re-reads GET', async () => {
+    const post = spyOn(apiClient, 'post').mockResolvedValue({ refreshed: 1, failed: 0 });
+    const get = spyOn(apiClient, 'get').mockResolvedValue(payload);
+    const request = spyOn(apiCallApi, 'request');
+    const t = i18n.t.bind(i18n);
+    try {
+      const data = await ANTIGRAVITY_CONFIG.forceRefreshQuota?.(
+        file('antigravity-a.json', 'ag-1'),
+        t
+      );
+      expect(post).toHaveBeenCalledTimes(1);
+      expect(post).toHaveBeenCalledWith(
+        '/antigravity/quota/refresh',
+        { auth_index: 'ag-1', name: 'antigravity-a.json' },
+        { timeout: 60_000 }
+      );
+      expect(get).toHaveBeenCalledTimes(1);
+      expect(get).toHaveBeenCalledWith('/antigravity/quota');
+      expect(data?.summaryQueriedAt).toBe(queriedAt);
+      expect(request).not.toHaveBeenCalled();
+    } finally {
+      post.mockRestore();
+      get.mockRestore();
+      request.mockRestore();
+    }
+  });
+
+  test('explicit force refresh propagates errors without calling GET', async () => {
+    const post = spyOn(apiClient, 'post').mockRejectedValue(
+      Object.assign(new Error('Bad Gateway'), { status: 502 })
+    );
+    const get = spyOn(apiClient, 'get');
+    try {
+      await expect(
+        ANTIGRAVITY_CONFIG.forceRefreshQuota?.(
+          file('antigravity-a.json', 'ag-1'),
+          i18n.t.bind(i18n)
+        )
+      ).rejects.toMatchObject({ status: 502 });
+      expect(get).not.toHaveBeenCalled();
+    } finally {
+      post.mockRestore();
+      get.mockRestore();
+    }
+  });
 });
 
 describe('AntigravityQuotaBody', () => {
@@ -518,33 +564,43 @@ describe('Antigravity quota feed', () => {
   });
 });
 
-describe('Antigravity cards offer no refresh', () => {
+describe('Antigravity cards opt out of auto/batch refresh and offer explicit force refresh', () => {
   const source = (path: string) => readFileSync(join(import.meta.dir, '..', path), 'utf8');
 
-  test('only the Antigravity adapter opts out of refresh', () => {
+  test('only the Antigravity adapter opts out of standard refresh and provides forceRefreshQuota', () => {
     expect(isQuotaRefreshable(QUOTA_ADAPTERS.antigravity)).toBe(false);
+    expect(typeof QUOTA_ADAPTERS.antigravity.forceRefreshQuota).toBe('function');
     for (const [type, adapter] of Object.entries(QUOTA_ADAPTERS)) {
-      if (type !== 'antigravity') expect(isQuotaRefreshable(adapter)).toBe(true);
+      if (type !== 'antigravity') {
+        expect(isQuotaRefreshable(adapter)).toBe(true);
+        expect(adapter.forceRefreshQuota).toBeUndefined();
+      }
     }
   });
 
   // Both hosts import SCSS modules, which bun:test cannot bind, so the wiring
   // is checked in their source.
-  test('the quota page card follows the feed and hides refresh and load-on-click', () => {
+  test('the quota page card follows the feed, hides load-on-click, and wires explicit force refresh', () => {
     const card = source('src/features/quota/components/QuotaCard.tsx');
     expect(card).toContain(
       "useAntigravityQuotaFeed(entry.type === 'antigravity' ? file : null, canRefresh);"
     );
     expect(card).toContain("const awaitingFeed = !refreshable && status === 'idle';");
     expect(card).toContain("{status === 'idle' && !awaitingFeed ? (");
-    expect(card).toContain("{status !== 'idle' && refreshable && (");
+    expect(card).toContain(
+      "{status !== 'idle' && !glance && (refreshable || Boolean(adapter.forceRefreshQuota)) && ("
+    );
+    expect(card).toContain('{!refreshable && adapter.forceRefreshQuota && onForceRefresh && (');
   });
 
-  test('the auth-file quota section follows the feed and hides refresh', () => {
+  test('the auth-file quota section follows the feed and wires explicit force refresh', () => {
     const section = source('src/features/authFiles/components/AuthFileQuotaSection.tsx');
     expect(section).toContain("quotaType === 'antigravity' ? file : null,");
     expect(section).toContain(
       "const showRefreshQuotaAction = refreshable && quotaStatus !== 'idle';"
+    );
+    expect(section).toContain(
+      "!refreshable && Boolean(adapter.forceRefreshQuota) && quotaStatus !== 'idle';"
     );
     expect(section).toContain(
       "quotaStatus === 'loading' || (quotaStatus === 'idle' && !refreshable)"
@@ -552,7 +608,7 @@ describe('Antigravity cards offer no refresh', () => {
     expect(section).toContain('if (disableControls || !refreshable) return;');
   });
 
-  test('batch and single-card refresh skip Antigravity', () => {
+  test('batch and standard single-card refresh skip Antigravity', () => {
     expect(source('src/features/quota/hooks/useQuotaBatchLoader.ts')).toContain(
       'requested.filter(({ type }) => isQuotaRefreshable(QUOTA_ADAPTERS[type]))'
     );

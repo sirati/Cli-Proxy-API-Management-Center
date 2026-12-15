@@ -479,7 +479,17 @@
     "duration_minute": "{{minutes}} dk",
     "duration_less_than_minute": "<1 dk",
     "refresh_button": "Kotayı Yenile",
-    "fetch_all": "Tümünü Getir"
+    "fetch_all": "Tümünü Getir",
+    "relay_empty": "No quota recorded yet. It appears here once Antigravity starts a session through the proxy.",
+    "asked_at": "Antigravity asked at {{time}}",
+    "summary_asked_at": "Summary: Antigravity asked at {{time}}",
+    "asked_at_hint": "When the Antigravity client last fetched this quota through the proxy. The proxy shows that answer and never asks Google itself.",
+    "models_title": "Models",
+    "credits_label": "Credits",
+    "force_refresh_button": "Force refresh",
+    "force_refresh_hint": "Run the official Antigravity CLI for this account to fetch fresh quota limits",
+    "force_refresh_success": "Refreshed Antigravity quota for {{name}}",
+    "force_refresh_failed": "Failed to refresh Antigravity quota for {{name}}: {{message}}"
   },
   "google_ultra_quota": {
     "empty_title": "Google(SIWG) OAuth Dosyası Yok",

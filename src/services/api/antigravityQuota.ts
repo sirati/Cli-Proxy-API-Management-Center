@@ -1,8 +1,10 @@
 /**
  * Antigravity quota the proxy recorded while the official client fetched it.
  *
- * The panel only reads this snapshot. It never calls Google's internal quota
- * endpoints itself.
+ * Passive reads only inspect this snapshot (GET /antigravity/quota). An
+ * explicit per-account force refresh asks the proxy to invoke the official
+ * Antigravity CLI for that single account (POST /antigravity/quota/refresh).
+ * The panel never calls Google's internal quota endpoints itself.
  */
 import type {
   AntigravityModelQuota,
@@ -129,6 +131,8 @@ export function findAntigravityRelayCredential(
 
 let inflight: Promise<AntigravityRelayCredential[]> | null = null;
 
+const ANTIGRAVITY_FORCE_REFRESH_TIMEOUT_MS = 60_000;
+
 export const antigravityQuotaApi = {
   /**
    * Reads every credential's recorded quota. A quota page loads many cards at
@@ -142,5 +146,25 @@ export const antigravityQuotaApi = {
         inflight = null;
       });
     return inflight;
+  },
+
+  /**
+   * Explicitly asks the proxy to run the official Antigravity CLI usage check
+   * for one account, then reads a fresh quota snapshot.
+   */
+  async refresh(file: {
+    name: string;
+    authIndex?: unknown;
+    auth_index?: unknown;
+  }): Promise<AntigravityRelayCredential[]> {
+    const authIndex = normalizeAuthIndex(file.auth_index ?? file.authIndex);
+    const payload: Record<string, string> = {};
+    if (authIndex) payload.auth_index = authIndex;
+    if (file.name) payload.name = file.name;
+    await apiClient.post<unknown>('/antigravity/quota/refresh', payload, {
+      timeout: ANTIGRAVITY_FORCE_REFRESH_TIMEOUT_MS,
+    });
+    const fresh = await apiClient.get<unknown>('/antigravity/quota');
+    return normalizeAntigravityRelayQuota(fresh);
   },
 };

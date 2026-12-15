@@ -45,10 +45,12 @@ export function AuthFileQuotaSection(props: AuthFileQuotaSectionProps) {
   const { file, quotaType, disableControls } = props;
   const { t } = useTranslation();
   const showNotification = useNotificationStore((state) => state.showNotification);
-  const { resetQuota, resettingQuotaName } = useQuotaActions(disableControls);
+  const { resetQuota, resettingQuotaName, forceRefreshQuota, forceRefreshingKeys } =
+    useQuotaActions(disableControls);
   const adapter = QUOTA_ADAPTERS[quotaType];
   const cacheKey = getQuotaCacheKey(file);
   const resettingQuota = resettingQuotaName === cacheKey;
+  const forceRefreshingQuota = Boolean(forceRefreshingKeys[cacheKey]);
 
   const quota = useQuotaStore((state) => {
     if (quotaType === 'antigravity')
@@ -127,12 +129,15 @@ export function AuthFileQuotaSection(props: AuthFileQuotaSectionProps) {
     updateQuotaState,
   ]);
 
+
   const quotaStatus = quota?.status ?? 'idle';
   const canRefreshQuota = !disableControls && !file.disabled && !resettingQuota;
   const canUseResetQuota = canRefreshQuota && quotaStatus !== 'loading';
   // Idle state already renders a clickable "click to refresh" prompt; only offer the
   // explicit refresh button once quota has been requested so it can be refreshed again.
   const showRefreshQuotaAction = refreshable && quotaStatus !== 'idle';
+  const showForceRefreshQuotaAction =
+    !refreshable && Boolean(adapter.forceRefreshQuota) && quotaStatus !== 'idle';
   const showResetQuotaAction = quota !== undefined && Boolean(adapter.canResetQuota?.(quota));
   const resetQuotaAction =
     adapter.resetQuota && showResetQuotaAction ? (
@@ -177,7 +182,7 @@ export function AuthFileQuotaSection(props: AuthFileQuotaSectionProps) {
         <div className={styles.quotaMessage}>{t(`${adapter.i18nPrefix}.idle`)}</div>
       ) : null}
       {retainedClaudeUsage && quota && <adapter.Body quota={quota} classes={compactQuotaClasses} />}
-      {(showRefreshQuotaAction || resetQuotaAction) && (
+      {(showRefreshQuotaAction || showForceRefreshQuotaAction || resetQuotaAction) && (
         <div className={styles.quotaCardActions}>
           {resetQuotaAction}
           {showRefreshQuotaAction && (
@@ -193,6 +198,23 @@ export function AuthFileQuotaSection(props: AuthFileQuotaSectionProps) {
             >
               {quotaStatus !== 'loading' && <IconRefreshCw size={14} />}
               {t('auth_files.quota_refresh_single')}
+            </Button>
+          )}
+          {showForceRefreshQuotaAction && (
+            <Button
+              type="button"
+              variant="secondary"
+              size="sm"
+              className={styles.quotaResetCreditButton}
+              onClick={() => {
+                if (!isRuntimeOnlyAuthFile(file)) void forceRefreshQuota(file, adapter);
+              }}
+              disabled={!canRefreshQuota || quotaStatus === 'loading' || forceRefreshingQuota}
+              loading={forceRefreshingQuota}
+              title={t(`${adapter.i18nPrefix}.force_refresh_hint`)}
+            >
+              {!forceRefreshingQuota && <IconRefreshCw size={14} />}
+              {t(`${adapter.i18nPrefix}.force_refresh_button`)}
             </Button>
           )}
         </div>

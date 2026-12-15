@@ -481,7 +481,11 @@
     "duration_minute": "{{minutes}} 分钟",
     "duration_less_than_minute": "小于 1 分钟",
     "refresh_button": "刷新额度",
-    "fetch_all": "获取全部"
+    "fetch_all": "获取全部",
+    "force_refresh_button": "强制刷新",
+    "force_refresh_hint": "为此账号运行官方 Antigravity CLI 以获取最新额度",
+    "force_refresh_success": "已刷新 {{name}} 的 Antigravity 额度",
+    "force_refresh_failed": "刷新 {{name}} 的 Antigravity 额度失败: {{message}}"
   },
   "claude_quota": {
     "title": "Claude 额度",

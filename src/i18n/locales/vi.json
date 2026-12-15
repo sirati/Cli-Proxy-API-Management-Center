@@ -483,7 +483,11 @@
     "duration_minute": "{{minutes}}p",
     "duration_less_than_minute": "<1p",
     "refresh_button": "Làm mới Quota",
-    "fetch_all": "Lấy tất cả"
+    "fetch_all": "Lấy tất cả",
+    "force_refresh_button": "Buộc làm mới",
+    "force_refresh_hint": "Chạy Antigravity CLI chính thức cho tài khoản này để lấy hạn mức quota mới nhất",
+    "force_refresh_success": "Đã làm mới quota Antigravity cho {{name}}",
+    "force_refresh_failed": "Làm mới quota Antigravity cho {{name}} thất bại: {{message}}"
   },
   "google_ultra_quota": {
     "empty_title": "Không có File OAuth Google(SIWG)",

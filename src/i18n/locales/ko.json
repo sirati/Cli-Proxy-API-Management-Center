@@ -483,7 +483,11 @@
     "duration_minute": "{{minutes}}분",
     "duration_less_than_minute": "<1분",
     "refresh_button": "할당량 새로 고침",
-    "fetch_all": "전체 가져오기"
+    "fetch_all": "전체 가져오기",
+    "force_refresh_button": "강제 새로 고침",
+    "force_refresh_hint": "이 계정의 최신 할당량을 가져오기 위해 공식 Antigravity CLI를 실행합니다",
+    "force_refresh_success": "{{name}}의 Antigravity 할당량을 새로 고쳤습니다",
+    "force_refresh_failed": "{{name}}의 Antigravity 할당량 새로 고침 실패: {{message}}"
   },
   "google_ultra_quota": {
     "empty_title": "Google(SIWG) OAuth 인증 파일 없음",

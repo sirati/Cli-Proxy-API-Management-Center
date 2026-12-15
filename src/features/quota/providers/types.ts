@@ -60,7 +60,12 @@ export interface QuotaProviderData<TState, TData> {
   resetQuota?: (file: AuthFileItem, t: TFunction, creditId: string) => Promise<TState>;
   canResetQuota?: (quota: TState) => boolean;
   /**
-   * False when the card updates on its own and offers no refresh or
+   * Explicit per-account force refresh triggered only by a dedicated single-card
+   * button (never during automatic polling or Refresh All).
+   */
+  forceRefreshQuota?: (file: AuthFileItem, t: TFunction) => Promise<TData>;
+  /**
+   * False when the card updates on its own and offers no standard refresh or
    * load-on-click. Defaults to true.
    */
   refreshable?: boolean;

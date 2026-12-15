@@ -481,7 +481,11 @@
     "duration_minute": "{{minutes}} 分鐘",
     "duration_less_than_minute": "小於 1 分鐘",
     "refresh_button": "重新整理配額",
-    "fetch_all": "取得全部"
+    "fetch_all": "取得全部",
+    "force_refresh_button": "強制重新整理",
+    "force_refresh_hint": "為此帳號執行官方 Antigravity CLI 以取得最新配額",
+    "force_refresh_success": "已重新整理 {{name}} 的 Antigravity 配額",
+    "force_refresh_failed": "重新整理 {{name}} 的 Antigravity 配額失敗: {{message}}"
   },
   "claude_quota": {
     "title": "Claude 配額",

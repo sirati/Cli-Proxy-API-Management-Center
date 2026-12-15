@@ -48,6 +48,7 @@ export interface QuotaAdapter {
   enrichQuota?: (file: AuthFileItem, data: unknown, t: TFunction) => Promise<unknown>;
   resetQuota?: (file: AuthFileItem, t: TFunction, creditId: string) => Promise<QuotaCardState>;
   canResetQuota?: (quota: QuotaCardState) => boolean;
+  forceRefreshQuota?: (file: AuthFileItem, t: TFunction) => Promise<unknown>;
   refreshable?: boolean;
   storeSelector: (state: QuotaStore) => Record<string, QuotaCardState>;
   storeSetter: keyof QuotaStore;

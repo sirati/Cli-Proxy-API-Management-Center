@@ -483,7 +483,11 @@
     "duration_minute": "{{minutes}}m",
     "duration_less_than_minute": "<1m",
     "refresh_button": "Refresh Quota",
-    "fetch_all": "Fetch All"
+    "fetch_all": "Fetch All",
+    "force_refresh_button": "Force refresh",
+    "force_refresh_hint": "Run the official Antigravity CLI for this account to fetch fresh quota limits",
+    "force_refresh_success": "Refreshed Antigravity quota for {{name}}",
+    "force_refresh_failed": "Failed to refresh Antigravity quota for {{name}}: {{message}}"
   },
   "google_ultra_quota": {
     "empty_title": "No Google(SIWG) OAuth Files",
