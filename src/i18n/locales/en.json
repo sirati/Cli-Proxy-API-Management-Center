@@ -480,9 +480,13 @@
     "idle": "Check quota",
     "loading": "Loading quota...",
     "load_failed": "Failed to load quota: {{message}}",
-    "missing_auth_index": "Auth file missing auth_index",
-    "missing_project_id": "Antigravity credential missing project_id. Re-login or refresh the credential to discover the project.",
     "empty_models": "No quota data available",
+    "relay_empty": "No quota recorded yet. It appears here once Antigravity starts a session through the proxy.",
+    "asked_at": "Antigravity asked at {{time}}",
+    "summary_asked_at": "Summary: Antigravity asked at {{time}}",
+    "asked_at_hint": "When the Antigravity client last fetched this quota through the proxy. The proxy shows that answer and never asks Google itself.",
+    "models_title": "Models",
+    "credits_label": "Credits",
     "plan_label": "Plan",
     "group_gemini_models": "Gemini models",
     "group_claude_gpt_models": "Claude and GPT models",
@@ -500,7 +504,11 @@
     "duration_minute": "{{minutes}}m",
     "duration_less_than_minute": "<1m",
     "refresh_button": "Refresh Quota",
-    "fetch_all": "Fetch All"
+    "fetch_all": "Fetch All",
+    "force_refresh_button": "Force refresh",
+    "force_refresh_hint": "Run the official Antigravity CLI for this account to fetch fresh quota limits",
+    "force_refresh_success": "Refreshed Antigravity quota for {{name}}",
+    "force_refresh_failed": "Failed to refresh Antigravity quota for {{name}}: {{message}}"
   },
   "google_ultra_quota": {
     "empty_title": "No Google(SIWG) OAuth Files",

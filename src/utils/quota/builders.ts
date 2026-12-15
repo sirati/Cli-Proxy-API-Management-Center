@@ -73,6 +73,37 @@ function antigravityPeriodHours(window: string | undefined): number | null {
   }
 }
 
+/** A number or text amount ready to render, or null when there is none. */
+export function formatQuotaAmount(value: unknown): string | null {
+  if (typeof value === 'number') {
+    return Number.isFinite(value)
+      ? new Intl.NumberFormat(undefined, { maximumFractionDigits: 2 }).format(value)
+      : null;
+  }
+  if (typeof value !== 'string') return null;
+  const trimmed = value.trim();
+  if (!trimmed) return null;
+  const parsed = Number(trimmed);
+  return Number.isFinite(parsed) ? formatQuotaAmount(parsed) : trimmed;
+}
+
+/**
+ * Remaining fraction of an Antigravity bucket or model.
+ *
+ * Google's JSON leaves out a zero fraction, so a spent quota arrives with only
+ * its reset time. With no fraction, no amount and no reset there is nothing
+ * known, which stays null.
+ */
+export function resolveRemainingFraction(
+  value: unknown,
+  resetTime: string | null | undefined,
+  remainingAmount: string | null = null
+): number | null {
+  const fraction = normalizeQuotaFraction(value);
+  if (fraction !== null) return fraction;
+  return resetTime && remainingAmount === null ? 0 : null;
+}
+
 export function buildAntigravityQuotaGroups(
   payload: AntigravityQuotaSummaryPayload
 ): AntigravityQuotaGroup[] {
@@ -87,10 +118,17 @@ export function buildAntigravityQuotaGroups(
       const buckets = Array.isArray(group.buckets) ? group.buckets : [];
       const parsedBuckets = buckets
         .map((bucket, bucketIndex): AntigravityQuotaBucket | null => {
-          const remainingFraction = normalizeQuotaFraction(
-            bucket.remainingFraction ?? bucket.remaining_fraction
+          const resetTime =
+            normalizeStringValue(bucket.resetTime ?? bucket.reset_time) ?? undefined;
+          const remainingAmount = formatQuotaAmount(
+            bucket.remainingAmount ?? bucket.remaining_amount
           );
-          if (remainingFraction === null) return null;
+          const remainingFraction = resolveRemainingFraction(
+            bucket.remainingFraction ?? bucket.remaining_fraction,
+            resetTime,
+            remainingAmount
+          );
+          if (remainingFraction === null && remainingAmount === null) return null;
 
           const window = normalizeStringValue(bucket.window) ?? undefined;
           const rawId =
@@ -102,14 +140,13 @@ export function buildAntigravityQuotaGroups(
             window ??
             rawId;
 
-          const resetTime =
-            normalizeStringValue(bucket.resetTime ?? bucket.reset_time) ?? undefined;
-
           return {
             id: rawId,
             label,
             window,
             remainingFraction,
+            ...(remainingAmount !== null && { remainingAmount }),
+            ...(bucket.disabled === true && { disabled: true }),
             resetTime,
             description: normalizeStringValue(bucket.description) ?? undefined,
             resetAtMs: resolveResetMs([resetTime]),

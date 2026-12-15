@@ -55,7 +55,10 @@ export function PluginQuotaBody({ quota, classes }: QuotaBodyProps<PluginQuotaSt
               </span>
             </div>
             {group.buckets.map((bucket, index) => {
-              const percent = Math.round(Math.max(0, Math.min(1, bucket.remainingFraction)) * 100);
+              const percent =
+                bucket.remainingFraction === null
+                  ? null
+                  : Math.round(Math.max(0, Math.min(1, bucket.remainingFraction)) * 100);
               return (
                 <div key={bucket.id} className={classes.quotaRow}>
                   <div className={classes.quotaRowHeader}>
@@ -64,7 +67,9 @@ export function PluginQuotaBody({ quota, classes }: QuotaBodyProps<PluginQuotaSt
                     </span>
                     <div className={classes.quotaMeta}>
                       <span className={classes.quotaPercent}>
-                        {t('plugin_quota.remaining_percent', { percent })}
+                        {percent === null
+                          ? (bucket.remainingAmount ?? '-')
+                          : t('plugin_quota.remaining_percent', { percent })}
                       </span>
                       <span className={classes.quotaReset}>{formatReset(bucket.resetTime)}</span>
                     </div>

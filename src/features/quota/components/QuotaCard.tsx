@@ -17,7 +17,7 @@ import {
   isThemeSurfaceIconProvider,
 } from '@/features/authFiles/constants';
 import { bindQuotaClasses } from '../types';
-import { QUOTA_ADAPTERS, type QuotaCardState } from '../providers';
+import { QUOTA_ADAPTERS, isQuotaRefreshable, type QuotaCardState } from '../providers';
 import { isQuotaRefreshDisabled, type QuotaFileEntry } from '../logic';
 import { useClaudeResetGrants } from '../providers/claude/ClaudeResetGrants';
 import { ClaudeResetGrantDialog } from '../providers/claude/ClaudeResetGrantDialog';
@@ -27,6 +27,7 @@ import { hasClaudeUsageData } from '../providers/claude/data';
 import { CodexCreditOverageDialog } from '../providers/codex/CodexCreditOverageDialog';
 import { CodexCreditOverageRow } from '../providers/codex/CodexCreditOverageRow';
 import { useCodexCreditOverage } from '../providers/codex/useCodexCreditOverage';
+import { useAntigravityQuotaFeed } from '../providers/antigravity/useAntigravityQuotaFeed';
 import bodyStyles from './QuotaBody.module.scss';
 import styles from './QuotaCard.module.scss';
 
@@ -39,6 +40,7 @@ export type QuotaCardProps = {
   resolvedTheme: ResolvedTheme;
   canRefresh: boolean;
   resetting: boolean;
+  forceRefreshing?: boolean;
   /** Initial cascade delay; null disables entrance motion for later mounts. */
   entranceDelayMs?: number | null;
   /**
@@ -50,6 +52,7 @@ export type QuotaCardProps = {
   /** Codex only: credentials in the panel sharing this account user's credit setting. */
   creditOverageSharedCount?: number;
   onRefresh: () => void;
+  onForceRefresh?: () => void;
   onReset: () => void;
 };
 
@@ -60,11 +63,13 @@ export function QuotaCard(props: QuotaCardProps) {
     resolvedTheme,
     canRefresh,
     resetting,
+    forceRefreshing = false,
     entranceDelayMs,
     glance,
     onToggleGlance,
     creditOverageSharedCount = 1,
     onRefresh,
+    onForceRefresh,
     onReset,
   } = props;
   const { t } = useTranslation();
@@ -84,6 +89,11 @@ export function QuotaCard(props: QuotaCardProps) {
 
   const status = quota?.status ?? 'idle';
   const loading = status === 'loading';
+  // Antigravity cards follow the proxy's record on their own: no refresh, no
+  // load-on-click, and an idle card is simply waiting for the first read.
+  const refreshable = isQuotaRefreshable(adapter);
+  const awaitingFeed = !refreshable && status === 'idle';
+  useAntigravityQuotaFeed(entry.type === 'antigravity' ? file : null, canRefresh);
   const claudeReset = useClaudeResetGrants(
     file,
     entry.type === 'claude' && status !== 'idle',
@@ -177,7 +187,7 @@ export function QuotaCard(props: QuotaCardProps) {
       </header>
 
       <div className={styles.body}>
-        {status === 'idle' ? (
+        {status === 'idle' && !awaitingFeed ? (
           <button
             type="button"
             className={styles.idleBody}
@@ -187,7 +197,7 @@ export function QuotaCard(props: QuotaCardProps) {
             <IconRefreshCw size={15} aria-hidden="true" className={styles.idleGlyph} />
             <span className={styles.idleHint}>{t(`${adapter.i18nPrefix}.idle`)}</span>
           </button>
-        ) : loading && !retainedClaudeUsage ? (
+        ) : (loading || awaitingFeed) && !retainedClaudeUsage ? (
           <div className={styles.skeleton} aria-busy="true">
             <span className={styles.srOnly}>{t(`${adapter.i18nPrefix}.loading`)}</span>
             {[0, 1].map((row) => (
@@ -241,9 +251,9 @@ export function QuotaCard(props: QuotaCardProps) {
           onActive={setAutoActive}
         />
       )}
-      {status !== 'idle' && !glance && (
+      {status !== 'idle' && !glance && (refreshable || Boolean(adapter.forceRefreshQuota)) && (
         <footer className={styles.actionRow}>
-          {entry.type === 'claude' && (
+          {refreshable && entry.type === 'claude' && (
             <button
               type="button"
               className={styles.actionPill}
@@ -256,7 +266,7 @@ export function QuotaCard(props: QuotaCardProps) {
               {t(`claude_reset.${claudeReset.buttonLabel}`)}
             </button>
           )}
-          {showReset && (
+          {refreshable && showReset && (
             <button
               type="button"
               className={styles.actionPill}
@@ -268,16 +278,30 @@ export function QuotaCard(props: QuotaCardProps) {
               {t('codex_quota.reset_button')}
             </button>
           )}
-          <button
-            type="button"
-            className={styles.actionPill}
-            onClick={onRefresh}
-            disabled={isQuotaRefreshDisabled(canRefresh, loading, resetting || claudeReset.busy)}
-            title={t('auth_files.quota_refresh_hint')}
-          >
-            <IconRefreshCw size={13} className={loading ? styles.spinning : undefined} />
-            {t('auth_files.quota_refresh_single')}
-          </button>
+          {refreshable && (
+            <button
+              type="button"
+              className={styles.actionPill}
+              onClick={onRefresh}
+              disabled={isQuotaRefreshDisabled(canRefresh, loading, resetting || claudeReset.busy)}
+              title={t('auth_files.quota_refresh_hint')}
+            >
+              <IconRefreshCw size={13} className={loading ? styles.spinning : undefined} />
+              {t('auth_files.quota_refresh_single')}
+            </button>
+          )}
+          {!refreshable && adapter.forceRefreshQuota && onForceRefresh && (
+            <button
+              type="button"
+              className={styles.actionPill}
+              onClick={onForceRefresh}
+              disabled={!canRefresh || loading || forceRefreshing}
+              title={t(`${adapter.i18nPrefix}.force_refresh_hint`)}
+            >
+              <IconRefreshCw size={13} className={forceRefreshing ? styles.spinning : undefined} />
+              {t(`${adapter.i18nPrefix}.force_refresh_button`)}
+            </button>
+          )}
         </footer>
       )}
       {entry.type === 'claude' && (

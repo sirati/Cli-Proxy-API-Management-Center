@@ -4,7 +4,7 @@
  * generation-guarded commit、成功/失败通知），仅把 config 换成 adapter。
  */
 
-import { useCallback, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   captureQuotaCacheGeneration,
@@ -16,7 +16,13 @@ import type { AuthFileItem } from '@/types';
 import { getStatusFromError } from '@/utils/quota';
 import { getQuotaCacheKey } from '@/utils/quota/identity';
 import { enrichQuotaInBackground } from '../quotaEnrichment';
-import { getQuotaMap, getQuotaSetter, type QuotaAdapter, type QuotaCardState } from '../providers';
+import {
+  getQuotaMap,
+  getQuotaSetter,
+  isQuotaRefreshable,
+  type QuotaAdapter,
+  type QuotaCardState,
+} from '../providers';
 
 const getQuotaState = (adapter: QuotaAdapter, file: AuthFileItem): QuotaCardState | undefined =>
   getQuotaMap(adapter)[getQuotaCacheKey(file)];
@@ -25,10 +31,12 @@ export function useQuotaActions(disableControls: boolean) {
   const { t } = useTranslation();
   const showNotification = useNotificationStore((state) => state.showNotification);
   const [resettingQuotaName, setResettingQuotaName] = useState<string | null>(null);
+  const [forceRefreshingKeys, setForceRefreshingKeys] = useState<Record<string, true>>({});
+  const forceRefreshingRef = useRef<Set<string>>(new Set());
 
   const refreshQuota = useCallback(
     async (file: AuthFileItem, adapter: QuotaAdapter) => {
-      if (disableControls || file.disabled) return;
+      if (disableControls || file.disabled || !isQuotaRefreshable(adapter)) return;
       const cacheKey = getQuotaCacheKey(file);
       if (resettingQuotaName === cacheKey) return;
       if (getQuotaState(adapter, file)?.status === 'loading') return;
@@ -63,6 +71,53 @@ export function useQuotaActions(disableControls: boolean) {
             t('auth_files.quota_refresh_failed', { name: file.name, message }),
             'error'
           );
+        });
+      }
+    },
+    [disableControls, resettingQuotaName, showNotification, t]
+  );
+
+  const forceRefreshQuota = useCallback(
+    async (file: AuthFileItem, adapter: QuotaAdapter) => {
+      const forceRefreshFn = adapter.forceRefreshQuota;
+      if (!forceRefreshFn || disableControls || file.disabled) return;
+      const cacheKey = getQuotaCacheKey(file);
+      if (resettingQuotaName === cacheKey || forceRefreshingRef.current.has(cacheKey)) return;
+      if (getQuotaState(adapter, file)?.status === 'loading') return;
+
+      const cacheGeneration = captureQuotaCacheGeneration(file.name);
+      const setQuota = getQuotaSetter(adapter);
+      forceRefreshingRef.current.add(cacheKey);
+      setForceRefreshingKeys((prev) => ({ ...prev, [cacheKey]: true }));
+
+      try {
+        const data = await forceRefreshFn(file, t);
+        commitIfQuotaCacheCurrent(cacheGeneration, () => {
+          const successState = adapter.buildSuccessState(data);
+          setQuota((prev) => ({
+            ...prev,
+            [cacheKey]: successState,
+          }));
+          showNotification(
+            t(`${adapter.i18nPrefix}.force_refresh_success`, { name: file.name }),
+            'success'
+          );
+        });
+      } catch (err: unknown) {
+        const message = err instanceof Error ? err.message : t('common.unknown_error');
+        commitIfQuotaCacheCurrent(cacheGeneration, () => {
+          showNotification(
+            t(`${adapter.i18nPrefix}.force_refresh_failed`, { name: file.name, message }),
+            'error'
+          );
+        });
+      } finally {
+        forceRefreshingRef.current.delete(cacheKey);
+        setForceRefreshingKeys((prev) => {
+          if (!prev[cacheKey]) return prev;
+          const next = { ...prev };
+          delete next[cacheKey];
+          return next;
         });
       }
     },
@@ -113,5 +168,11 @@ export function useQuotaActions(disableControls: boolean) {
     [disableControls, resettingQuotaName, showNotification, t]
   );
 
-  return { resettingQuotaName, refreshQuota, resetQuota };
+  return {
+    resettingQuotaName,
+    forceRefreshingKeys,
+    refreshQuota,
+    forceRefreshQuota,
+    resetQuota,
+  };
 }

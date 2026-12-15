@@ -477,9 +477,13 @@
     "idle": "查詢配額",
     "loading": "正在載入配額…",
     "load_failed": "配額取得失敗：{{message}}",
-    "missing_auth_index": "驗證檔案缺少 auth_index",
-    "missing_project_id": "Antigravity 憑證缺少 project_id。請重新登入或重新整理憑證以探索專案。",
     "empty_models": "暫無配額資料",
+    "relay_empty": "尚未記錄配額。Antigravity 透過代理開始工作階段後，配額會顯示在這裡。",
+    "asked_at": "Antigravity 於 {{time}} 查詢",
+    "summary_asked_at": "摘要：Antigravity 於 {{time}} 查詢",
+    "asked_at_hint": "Antigravity 用戶端最近一次透過代理取得此配額的時間。代理只顯示該結果，從不自行向 Google 查詢。",
+    "models_title": "模型",
+    "credits_label": "點數",
     "plan_label": "方案",
     "group_gemini_models": "Gemini 模型",
     "group_claude_gpt_models": "Claude 與 GPT 模型",
@@ -497,7 +501,11 @@
     "duration_minute": "{{minutes}} 分鐘",
     "duration_less_than_minute": "小於 1 分鐘",
     "refresh_button": "重新整理配額",
-    "fetch_all": "取得全部"
+    "fetch_all": "取得全部",
+    "force_refresh_button": "強制重新整理",
+    "force_refresh_hint": "為此帳號執行官方 Antigravity CLI 以取得最新配額",
+    "force_refresh_success": "已重新整理 {{name}} 的 Antigravity 配額",
+    "force_refresh_failed": "重新整理 {{name}} 的 Antigravity 配額失敗: {{message}}"
   },
   "claude_quota": {
     "title": "Claude 配額",

@@ -98,43 +98,6 @@ export function parseIdTokenPayload(value: unknown): Record<string, unknown> | n
   return null;
 }
 
-export function parseAntigravityPayload(payload: unknown): Record<string, unknown> | null {
-  const toRecord = (value: unknown): Record<string, unknown> | null => {
-    if (value === undefined || value === null) return null;
-    if (typeof value === 'string') {
-      const trimmed = value.trim();
-      if (!trimmed) return null;
-      try {
-        const parsed = JSON.parse(trimmed);
-        if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
-          return parsed as Record<string, unknown>;
-        }
-      } catch {
-        return null;
-      }
-      return null;
-    }
-    if (typeof value === 'object' && !Array.isArray(value)) {
-      return value as Record<string, unknown>;
-    }
-    return null;
-  };
-
-  const parsed = toRecord(payload);
-  if (!parsed) return null;
-
-  if ('models' in parsed) {
-    return parsed;
-  }
-
-  const nested = toRecord(parsed.body);
-  if (nested) {
-    return nested;
-  }
-
-  return parsed;
-}
-
 export function parseClaudeUsagePayload(payload: unknown): ClaudeUsagePayload | null {
   if (payload === undefined || payload === null) return null;
   if (typeof payload === 'string') {

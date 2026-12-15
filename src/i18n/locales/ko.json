@@ -480,9 +480,13 @@
     "idle": "할당량 조회",
     "loading": "할당량 불러오는 중...",
     "load_failed": "할당량 불러오기 실패: {{message}}",
-    "missing_auth_index": "인증 파일에 auth_index가 없습니다",
-    "missing_project_id": "Antigravity 자격 증명에 project_id가 없습니다. 프로젝트를 찾으려면 다시 로그인하거나 자격 증명을 새로 고침하세요.",
     "empty_models": "사용 가능한 할당량 데이터가 없습니다",
+    "relay_empty": "아직 기록된 할당량이 없습니다. Antigravity가 프록시를 통해 세션을 시작하면 여기에 표시됩니다.",
+    "asked_at": "Antigravity가 {{time}}에 조회함",
+    "summary_asked_at": "요약: Antigravity가 {{time}}에 조회함",
+    "asked_at_hint": "Antigravity 클라이언트가 프록시를 통해 이 할당량을 마지막으로 가져온 시각입니다. 프록시는 그 응답만 보여 주며 Google에 직접 묻지 않습니다.",
+    "models_title": "모델",
+    "credits_label": "크레딧",
     "plan_label": "플랜",
     "group_gemini_models": "Gemini 모델",
     "group_claude_gpt_models": "Claude 및 GPT 모델",
@@ -500,7 +504,11 @@
     "duration_minute": "{{minutes}}분",
     "duration_less_than_minute": "<1분",
     "refresh_button": "할당량 새로 고침",
-    "fetch_all": "전체 가져오기"
+    "fetch_all": "전체 가져오기",
+    "force_refresh_button": "강제 새로 고침",
+    "force_refresh_hint": "이 계정의 최신 할당량을 가져오기 위해 공식 Antigravity CLI를 실행합니다",
+    "force_refresh_success": "{{name}}의 Antigravity 할당량을 새로 고쳤습니다",
+    "force_refresh_failed": "{{name}}의 Antigravity 할당량 새로 고침 실패: {{message}}"
   },
   "google_ultra_quota": {
     "empty_title": "Google(SIWG) OAuth 인증 파일 없음",

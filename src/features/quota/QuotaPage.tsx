@@ -291,7 +291,13 @@ export function QuotaPage() {
   /* ---------- 加载与操作 ---------- */
 
   const { batchLoading, loadQuota } = useQuotaBatchLoader();
-  const { resettingQuotaName, refreshQuota, resetQuota } = useQuotaActions(disableControls);
+  const {
+    resettingQuotaName,
+    forceRefreshingKeys,
+    refreshQuota,
+    forceRefreshQuota,
+    resetQuota,
+  } = useQuotaActions(disableControls);
 
   const pendingRefreshRef = useRef<number | null>(null);
   const prevLoadingRef = useRef(loading);
@@ -372,6 +378,7 @@ export function QuotaPage() {
         resolvedTheme={resolvedTheme}
         canRefresh={canUseActions && !entry.file.disabled}
         resetting={resettingQuotaName === getQuotaCacheKey(entry.file)}
+        forceRefreshing={Boolean(forceRefreshingKeys[getQuotaCacheKey(entry.file)])}
         entranceDelayMs={cardEntranceDelay(index)}
         creditOverageSharedCount={
           entry.type === 'codex'
@@ -381,6 +388,7 @@ export function QuotaPage() {
         glance={layout === 'compact' ? !expandedCards.has(key) : undefined}
         onToggleGlance={() => toggleExpandedCard(key)}
         onRefresh={() => void refreshQuota(entry.file, QUOTA_ADAPTERS[entry.type])}
+        onForceRefresh={() => void forceRefreshQuota(entry.file, QUOTA_ADAPTERS[entry.type])}
         onReset={() => resetQuota(entry.file, QUOTA_ADAPTERS[entry.type])}
       />
     );

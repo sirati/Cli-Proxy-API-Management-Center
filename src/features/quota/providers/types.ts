@@ -59,6 +59,16 @@ export interface QuotaProviderData<TState, TData> {
   enrichQuota?: (file: AuthFileItem, data: TData, t: TFunction) => Promise<TData>;
   resetQuota?: (file: AuthFileItem, t: TFunction, creditId: string) => Promise<TState>;
   canResetQuota?: (quota: TState) => boolean;
+  /**
+   * Explicit per-account force refresh triggered only by a dedicated single-card
+   * button (never during automatic polling or Refresh All).
+   */
+  forceRefreshQuota?: (file: AuthFileItem, t: TFunction) => Promise<TData>;
+  /**
+   * False when the card updates on its own and offers no standard refresh or
+   * load-on-click. Defaults to true.
+   */
+  refreshable?: boolean;
   storeSelector: (state: QuotaStore) => Record<string, TState>;
   storeSetter: keyof QuotaStore;
   buildLoadingState: () => TState;

@@ -16,8 +16,11 @@ export interface AntigravityQuotaSummaryBucketPayload {
   window?: string;
   resetTime?: string;
   reset_time?: string;
-  remainingFraction?: number | string;
-  remaining_fraction?: number | string;
+  remainingFraction?: number | string | null;
+  remaining_fraction?: number | string | null;
+  remainingAmount?: unknown;
+  remaining_amount?: unknown;
+  disabled?: unknown;
   description?: string;
 }
 
@@ -242,29 +245,53 @@ export interface AntigravityQuotaBucket {
   id: string;
   label: string;
   window?: string;
-  remainingFraction: number;
+  /** Null only when the bucket reports an amount instead of a fraction. */
+  remainingFraction: number | null;
+  /** Display-ready remaining amount, shown when there is no fraction. */
+  remainingAmount?: string | null;
+  /** Upstream paused this bucket, e.g. a 5-hour limit while the weekly one is spent. */
+  disabled?: boolean;
   resetTime?: string;
   description?: string;
   /**
    * Reset instant in epoch ms, parsed from `resetTime`. Kept alongside the raw
    * string so the timeline can position a bar without re-parsing.
-   *
-   * Not corrected by `serverTimeOffsetMs`: that offset is applied to *now* when
-   * rendering the card countdown, and every other provider's `resetAtMs` is an
-   * uncorrected instant too. Keeping them consistent matters more than the few
-   * seconds of clock skew it represents.
    */
   resetAtMs?: number | null;
   /** Window length in hours, from the bucket's `window` field. */
   periodHours?: number | null;
 }
 
+/** Per-model quota the official Antigravity client last fetched through the proxy. */
+export interface AntigravityModelQuota {
+  model: string;
+  displayName: string | null;
+  remainingFraction: number | null;
+  resetTime: string | null;
+  resetAtMs: number | null;
+}
+
+export interface AntigravityQuotaCredits {
+  /** RFC 3339 instant the proxy saw this part; null when it never has. */
+  queriedAt: string | null;
+  tier: string | null;
+  /** Display-ready credit balance. */
+  availableCredits: string | null;
+}
+
+/**
+ * Antigravity quota as the proxy last relayed it. The panel never asks Google;
+ * each part carries the instant the official client fetched it.
+ */
 export interface AntigravityQuotaState {
   validation?: { url?: string };
   status: 'idle' | 'loading' | 'success' | 'error';
+  /** Summary groups and buckets. */
   groups: AntigravityQuotaGroup[];
-  subscription?: AntigravityQuotaSubscription | null;
-  serverTimeOffsetMs?: number | null;
+  summaryQueriedAt?: string | null;
+  models?: AntigravityModelQuota[];
+  modelsQueriedAt?: string | null;
+  credits?: AntigravityQuotaCredits | null;
   error?: string;
   errorStatus?: number;
 }
@@ -279,8 +306,13 @@ export interface PluginQuotaMetric {
   currency?: string;
 }
 
-export interface PluginQuotaState extends AntigravityQuotaState {
+export interface PluginQuotaState {
+  status: 'idle' | 'loading' | 'success' | 'error';
+  groups: AntigravityQuotaGroup[];
+  subscription?: AntigravityQuotaSubscription | null;
   summary: PluginQuotaMetric[];
+  error?: string;
+  errorStatus?: number;
 }
 
 export interface GoogleUltraQuotaState extends AntigravityQuotaState {
