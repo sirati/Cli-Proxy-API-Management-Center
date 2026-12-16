@@ -1,5 +1,6 @@
 import { describe, expect, mock, test } from 'bun:test';
 import { apiClient } from '@/services/api/client';
+import { normalizeAuthFilesResponse } from '@/services/api/authFiles';
 import {
   networkQuarantineApi,
   normalizeNetworkQuarantines,
@@ -74,5 +75,41 @@ describe('network quarantine API', () => {
     } finally {
       apiClient.delete = originalDelete;
     }
+  });
+
+  test('normalizes trusted Google validation_url on credentials and rejects untrusted links', () => {
+    const normalized = normalizeAuthFilesResponse({
+      files: [
+        {
+          name: 'antigravity-user.json',
+          provider: 'antigravity',
+          disabled: true,
+          status_message: 'validation_required',
+          terminal_reason: 'validation_required',
+          validation_url:
+            'https://accounts.google.com/v3/signin/continue?plt=abc&continue=https://developers.google.com/gemini-code-assist/auth/auth_success_gemini',
+          validation_url_text: 'Verify your account',
+        },
+        {
+          name: 'antigravity-untrusted.json',
+          provider: 'antigravity',
+          disabled: true,
+          terminal_reason: 'validation_required',
+          validation_url: 'https://evil.example.com/phish',
+        },
+      ],
+    });
+
+    const trusted = normalized.files.find((f) => f.name === 'antigravity-user.json');
+    const untrusted = normalized.files.find((f) => f.name === 'antigravity-untrusted.json');
+
+    expect(trusted?.terminalReason).toBe('validation_required');
+    expect(trusted?.validationUrl).toBe(
+      'https://accounts.google.com/v3/signin/continue?plt=abc&continue=https://developers.google.com/gemini-code-assist/auth/auth_success_gemini'
+    );
+    expect(trusted?.validationUrlText).toBe('Verify your account');
+
+    expect(untrusted?.terminalReason).toBe('validation_required');
+    expect(untrusted?.validationUrl).toBeUndefined();
   });
 });

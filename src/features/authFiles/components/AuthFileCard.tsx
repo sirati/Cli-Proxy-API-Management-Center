@@ -116,7 +116,14 @@ export function AuthFileCard(props: AuthFileCardProps) {
   // message) moves into the prompt's tip instead of a second warning above it.
   const needsSignIn = needsRecoverySignIn(file.recovery);
   const signInLabel = needsSignIn ? recoverySignInLabel(t, file.recovery) : '';
-  const showStatusWarning = Boolean(rawStatusMessage && hasStatusWarning && !needsSignIn);
+  const needsAccountVerification = Boolean(
+    file.validationUrl ||
+    file.terminalReason === 'validation_required' ||
+    rawStatusMessage === 'validation_required'
+  );
+  const showStatusWarning = Boolean(
+    rawStatusMessage && hasStatusWarning && !needsSignIn && !needsAccountVerification
+  );
 
   const priorityValue = Number.isSafeInteger(file.priority) ? file.priority : undefined;
   const weightValue = Number.isSafeInteger(file.weight) ? file.weight : undefined;
@@ -197,7 +204,40 @@ export function AuthFileCard(props: AuthFileCardProps) {
         </div>
       )}
 
-      {needsSignIn && (
+      {needsAccountVerification && (
+        <div className={styles.signIn}>
+          <span className={styles.signInStatus}>
+            <span className={styles.signInDot} aria-hidden="true" />
+            Verification required
+          </span>
+          {rawStatusMessage && rawStatusMessage !== 'validation_required' && (
+            <InfoTip content={rawStatusMessage} label="Verification required" />
+          )}
+          {file.validationUrl ? (
+            <a
+              href={file.validationUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className={styles.signInAction}
+              title="Open Google account verification in a new tab"
+            >
+              {file.validationUrlText || 'Authenticate now'}
+            </a>
+          ) : (
+            <button
+              type="button"
+              className={styles.signInAction}
+              disabled={disableControls || !props.onRecovery}
+              onClick={() => props.onRecovery?.(file)}
+              aria-haspopup="dialog"
+            >
+              Authenticate now
+            </button>
+          )}
+        </div>
+      )}
+
+      {needsSignIn && !needsAccountVerification && (
         <div className={styles.signIn}>
           <span className={styles.signInStatus}>
             <span className={styles.signInDot} aria-hidden="true" />

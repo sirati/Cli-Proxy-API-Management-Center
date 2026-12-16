@@ -94,6 +94,11 @@ export interface AuthFileItem {
   recentRequests?: RecentRequestBucket[];
   /** Absent on older servers. Never interpreted as credential health. */
   cooldownSnapshot?: AuthFileCooldownSnapshot;
+  terminalReason?: string;
+  validationUrl?: string;
+  validationUrlText?: string;
+  tosAppealUrl?: string;
+  tosAppealUrlText?: string;
   [key: string]: unknown;
 }
 
