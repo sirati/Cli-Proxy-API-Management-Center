@@ -6,6 +6,7 @@ import { normalizeCredentialRecovery } from './credentialRecovery';
 import { apiClient } from './client';
 import { getConfigValue, guardConfigConnection } from './configValue';
 import { isRecord } from '@/utils/helpers';
+import { googleAccountsUrl } from './antigravityValidation';
 import type { AuthFilesResponse } from '@/types/authFile';
 import type { OAuthModelAliasEntry } from '@/types';
 import { normalizeOAuthProviderKey } from '@/utils/providerKeys';
@@ -315,6 +316,17 @@ const normalizeAuthFileEntry = (
     readTextField(entry, 'quota_provider') || readTextField(entry, 'quotaProvider');
   const quotaPluginId =
     readTextField(entry, 'quota_plugin_id') || readTextField(entry, 'quotaPluginId');
+  const terminalReason =
+    readTextField(entry, 'terminal_reason') || readTextField(entry, 'terminalReason');
+  const rawValidationUrl =
+    readTextField(entry, 'validation_url') || readTextField(entry, 'validationUrl');
+  const validationUrl = googleAccountsUrl(rawValidationUrl);
+  const validationUrlText =
+    readTextField(entry, 'validation_url_text') || readTextField(entry, 'validationUrlText');
+  const tosAppealUrl =
+    readTextField(entry, 'tos_appeal_url') || readTextField(entry, 'tosAppealUrl');
+  const tosAppealUrlText =
+    readTextField(entry, 'tos_appeal_url_text') || readTextField(entry, 'tosAppealUrlText');
 
   return {
     ...entry,
@@ -349,6 +361,11 @@ const normalizeAuthFileEntry = (
     ...(note ? { note } : {}),
     ...(email ? { email } : {}),
     ...(projectId ? { projectId } : {}),
+    ...(terminalReason ? { terminalReason } : {}),
+    ...(validationUrl ? { validationUrl } : {}),
+    ...(validationUrlText ? { validationUrlText } : {}),
+    ...(tosAppealUrl ? { tosAppealUrl } : {}),
+    ...(tosAppealUrlText ? { tosAppealUrlText } : {}),
   };
 };
 
