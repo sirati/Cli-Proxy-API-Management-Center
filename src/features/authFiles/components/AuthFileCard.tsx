@@ -117,9 +117,10 @@ export function AuthFileCard(props: AuthFileCardProps) {
   const needsSignIn = needsRecoverySignIn(file.recovery);
   const signInLabel = needsSignIn ? recoverySignInLabel(t, file.recovery) : '';
   const needsAccountVerification = Boolean(
-    file.validationUrl ||
-    file.terminalReason === 'validation_required' ||
-    rawStatusMessage === 'validation_required'
+    file.disabled === true &&
+      (file.terminalReason === 'validation_required' ||
+        rawStatusMessage === 'validation_required' ||
+        file.validationUrl)
   );
   const showStatusWarning = Boolean(
     rawStatusMessage && hasStatusWarning && !needsSignIn && !needsAccountVerification
