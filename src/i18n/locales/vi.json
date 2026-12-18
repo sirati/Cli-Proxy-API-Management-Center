@@ -420,6 +420,7 @@
     "cooldown_reason_invalid_grant": "Cấp quyền không hợp lệ",
     "cooldown_reason_unauthorized": "Chưa được ủy quyền (Unauthorized)",
     "cooldown_reason_payment_required": "Truy cập bị hạn chế (402/403; không phải chẩn đoán thanh toán)",
+    "cooldown_reason_validation_required": "Cần xác minh tài khoản",
     "cooldown_reason_not_found": "Không tìm thấy tài nguyên",
     "cooldown_reason_model_not_supported": "Model không được hỗ trợ",
     "cooldown_reason_transient_error": "Lỗi tạm thời từ upstream",

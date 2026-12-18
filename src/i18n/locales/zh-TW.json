@@ -272,6 +272,7 @@
     "cooldown_reason_invalid_grant": "授權無效",
     "cooldown_reason_unauthorized": "未獲授權",
     "cooldown_reason_payment_required": "存取受限（402/403，不一定是欠費）",
+    "cooldown_reason_validation_required": "需要驗證帳號",
     "cooldown_reason_not_found": "找不到資源",
     "cooldown_reason_model_not_supported": "不支援此模型",
     "cooldown_reason_transient_error": "上游暫時出錯",

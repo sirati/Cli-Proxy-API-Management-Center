@@ -1,6 +1,8 @@
 import { describe, expect, mock, test } from 'bun:test';
 import { apiClient } from '@/services/api/client';
 import { normalizeAuthFilesResponse } from '@/services/api/authFiles';
+import { cooldownReasonKey } from '@/features/authFiles/cooldowns';
+import { statusBarDataFromRecentRequests } from '@/utils/recentRequests';
 import {
   networkQuarantineApi,
   normalizeNetworkQuarantines,
@@ -111,5 +113,40 @@ describe('network quarantine API', () => {
 
     expect(untrusted?.terminalReason).toBe('validation_required');
     expect(untrusted?.validationUrl).toBeUndefined();
+  });
+
+  test('normalizes separate control-plane and proxy-rejected metrics without skewing success rate', () => {
+    const normalized = normalizeAuthFilesResponse({
+      files: [
+        {
+          name: 'antigravity-metrics.json',
+          provider: 'antigravity',
+          success: 2,
+          failed: 0,
+          control_plane_success: 45,
+          control_plane_failed: 1,
+          proxy_rejected: 7,
+          recent_requests: [
+            { success: 2, failed: 0, control_plane: 45, proxy_rejected: 7 },
+          ],
+        },
+      ],
+    });
+    const entry = normalized.files[0];
+    expect(entry.successCount).toBe(2);
+    expect(entry.failureCount).toBe(0);
+    expect(entry.controlPlaneSuccessCount).toBe(45);
+    expect(entry.controlPlaneFailureCount).toBe(1);
+    expect(entry.proxyRejectedCount).toBe(7);
+
+    const bar = statusBarDataFromRecentRequests(entry.recentRequests ?? []);
+    expect(bar.totalSuccess).toBe(2);
+    expect(bar.totalFailure).toBe(0);
+    expect(bar.totalControlPlane).toBe(45);
+    expect(bar.totalProxyRejected).toBe(7);
+    expect(bar.successRate).toBe(100);
+    expect(cooldownReasonKey('validation_required')).toBe(
+      'auth_files.cooldown_reason_validation_required'
+    );
   });
 });

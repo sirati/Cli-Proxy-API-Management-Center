@@ -7,6 +7,7 @@ const REASON_KEYS: Record<string, string> = {
   invalid_grant: 'auth_files.cooldown_reason_invalid_grant',
   unauthorized: 'auth_files.cooldown_reason_unauthorized',
   payment_required: 'auth_files.cooldown_reason_payment_required',
+  validation_required: 'auth_files.cooldown_reason_validation_required',
   not_found: 'auth_files.cooldown_reason_not_found',
   model_not_supported: 'auth_files.cooldown_reason_model_not_supported',
   transient_error: 'auth_files.cooldown_reason_transient_error',

@@ -272,6 +272,7 @@
     "cooldown_reason_invalid_grant": "授权无效",
     "cooldown_reason_unauthorized": "未获授权",
     "cooldown_reason_payment_required": "访问受限（402/403，不一定是欠费）",
+    "cooldown_reason_validation_required": "需要验证账号",
     "cooldown_reason_not_found": "资源未找到",
     "cooldown_reason_model_not_supported": "模型不受支持",
     "cooldown_reason_transient_error": "上游暂时出错",

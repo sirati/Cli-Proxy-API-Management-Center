@@ -274,6 +274,7 @@
     "cooldown_reason_invalid_grant": "Geçersiz Yetki",
     "cooldown_reason_unauthorized": "Yetkisiz",
     "cooldown_reason_payment_required": "Erişim Kısıtlı (402/403; Faturalama Tanısı Değil)",
+    "cooldown_reason_validation_required": "Hesap doğrulaması gerekiyor",
     "cooldown_reason_not_found": "Kaynak Bulunamadı",
     "cooldown_reason_model_not_supported": "Model Desteklenmiyor",
     "cooldown_reason_transient_error": "Geçici Yukarı Akış Hatası",

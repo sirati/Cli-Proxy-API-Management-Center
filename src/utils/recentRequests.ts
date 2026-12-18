@@ -3,6 +3,8 @@ export type StatusBlockState = 'success' | 'failure' | 'mixed' | 'idle';
 export interface StatusBlockDetail {
   success: number;
   failure: number;
+  controlPlane: number;
+  proxyRejected: number;
   rate: number;
   startTime: number;
   endTime: number;
@@ -14,12 +16,18 @@ export interface StatusBarData {
   successRate: number;
   totalSuccess: number;
   totalFailure: number;
+  totalControlPlane: number;
+  totalProxyRejected: number;
 }
 
 export interface RecentRequestBucket {
   time?: string;
   success: number;
   failed: number;
+  control_plane?: number;
+  controlPlane?: number;
+  proxy_rejected?: number;
+  proxyRejected?: number;
 }
 
 export interface RecentRequestUsageEntry {
@@ -89,11 +97,15 @@ export function normalizeRecentRequestBuckets(input: unknown): RecentRequestBuck
   return input.slice(-RECENT_REQUEST_BLOCK_COUNT).map((item) => {
     const record = item && typeof item === 'object' ? (item as Record<string, unknown>) : {};
     const time = typeof record.time === 'string' ? record.time : undefined;
+    const controlPlane = toFiniteNumber(record.control_plane ?? record.controlPlane);
+    const proxyRejected = toFiniteNumber(record.proxy_rejected ?? record.proxyRejected);
 
     return {
       ...(time ? { time } : {}),
       success: toFiniteNumber(record.success),
       failed: toFiniteNumber(record.failed),
+      ...(controlPlane > 0 ? { controlPlane } : {}),
+      ...(proxyRejected > 0 ? { proxyRejected } : {}),
     };
   });
 }
@@ -134,6 +146,8 @@ export function mergeRecentRequestBucketGroups(
   const merged: RecentRequestBucket[] = Array.from({ length: mergedLength }, () => ({
     success: 0,
     failed: 0,
+    controlPlane: 0,
+    proxyRejected: 0,
   }));
 
   normalizedGroups.forEach((group) => {
@@ -144,6 +158,8 @@ export function mergeRecentRequestBucketGroups(
       const target = merged[offset + index];
       target.success += bucket.success;
       target.failed += bucket.failed;
+      target.controlPlane = (target.controlPlane ?? 0) + (bucket.controlPlane ?? bucket.control_plane ?? 0);
+      target.proxyRejected = (target.proxyRejected ?? 0) + (bucket.proxyRejected ?? bucket.proxy_rejected ?? 0);
       if (!target.time && bucket.time) {
         target.time = bucket.time;
       }
@@ -169,8 +185,13 @@ export function sumRecentRequests(buckets: RecentRequestBucket[]): {
 export function statusBarDataFromRecentRequests(buckets: RecentRequestBucket[]): StatusBarData {
   const normalizedBuckets = normalizeRecentRequestBuckets(buckets);
   const emptyBucketCount = Math.max(0, RECENT_REQUEST_BLOCK_COUNT - normalizedBuckets.length);
-  const blockStats = [
-    ...Array.from({ length: emptyBucketCount }, () => ({ success: 0, failed: 0 })),
+  const blockStats: RecentRequestBucket[] = [
+    ...Array.from({ length: emptyBucketCount }, () => ({
+      success: 0,
+      failed: 0,
+      controlPlane: 0,
+      proxyRejected: 0,
+    })),
     ...normalizedBuckets.slice(-RECENT_REQUEST_BLOCK_COUNT),
   ];
 
@@ -181,14 +202,20 @@ export function statusBarDataFromRecentRequests(buckets: RecentRequestBucket[]):
   const blockDetails: StatusBarData['blockDetails'] = [];
   let totalSuccess = 0;
   let totalFailure = 0;
+  let totalControlPlane = 0;
+  let totalProxyRejected = 0;
 
   blockStats.forEach((bucket, index) => {
     const success = bucket.success;
     const failure = bucket.failed;
+    const controlPlane = bucket.controlPlane ?? bucket.control_plane ?? 0;
+    const proxyRejected = bucket.proxyRejected ?? bucket.proxy_rejected ?? 0;
     const total = success + failure;
 
     totalSuccess += success;
     totalFailure += failure;
+    totalControlPlane += controlPlane;
+    totalProxyRejected += proxyRejected;
 
     if (total === 0) {
       blocks.push('idle');
@@ -204,6 +231,8 @@ export function statusBarDataFromRecentRequests(buckets: RecentRequestBucket[]):
     blockDetails.push({
       success,
       failure,
+      controlPlane,
+      proxyRejected,
       rate: total > 0 ? success / total : -1,
       startTime: blockStartTime,
       endTime: blockStartTime + RECENT_REQUEST_BLOCK_DURATION_MS,
@@ -218,5 +247,7 @@ export function statusBarDataFromRecentRequests(buckets: RecentRequestBucket[]):
     successRate: total > 0 ? (totalSuccess / total) * 100 : 100,
     totalSuccess,
     totalFailure,
+    totalControlPlane,
+    totalProxyRejected,
   };
 }
