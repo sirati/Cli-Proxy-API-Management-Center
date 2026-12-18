@@ -345,6 +345,15 @@ const normalizeAuthFileEntry = (
     recentRequests: normalizeRecentRequestBuckets(entry.recent_requests ?? entry.recentRequests),
     successCount: normalizeUsageTotal(entry.success),
     failureCount: normalizeUsageTotal(entry.failed),
+    controlPlaneSuccessCount: normalizeUsageTotal(
+      entry['control_plane_success'] ?? entry.controlPlaneSuccessCount
+    ),
+    controlPlaneFailureCount: normalizeUsageTotal(
+      entry['control_plane_failed'] ?? entry.controlPlaneFailureCount
+    ),
+    proxyRejectedCount: normalizeUsageTotal(
+      entry['proxy_rejected'] ?? entry.proxyRejectedCount
+    ),
     ...(statusMessage ? { statusMessage } : {}),
     ...(modified > 0 ? { modified } : {}),
     priority,

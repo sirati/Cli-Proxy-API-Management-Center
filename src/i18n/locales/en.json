@@ -272,6 +272,7 @@
     "cooldown_reason_invalid_grant": "Invalid grant",
     "cooldown_reason_unauthorized": "Unauthorized",
     "cooldown_reason_payment_required": "Access restricted (402/403; not a billing diagnosis)",
+    "cooldown_reason_validation_required": "Account verification required",
     "cooldown_reason_not_found": "Resource not found",
     "cooldown_reason_model_not_supported": "Model not supported",
     "cooldown_reason_transient_error": "Transient upstream error",

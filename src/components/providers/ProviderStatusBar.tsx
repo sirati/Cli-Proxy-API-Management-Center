@@ -118,6 +118,12 @@ export function ProviderStatusBar({ statusData, styles: stylesProp }: ProviderSt
         ) : (
           <span className={s.tooltipStats}>{t('status_bar.no_requests')}</span>
         )}
+        {(detail.controlPlane > 0 || detail.proxyRejected > 0) && (
+          <span className={s.tooltipStats}>
+            {detail.controlPlane > 0 && <span>Control plane {detail.controlPlane}</span>}
+            {detail.proxyRejected > 0 && <span>Proxy rejected {detail.proxyRejected}</span>}
+          </span>
+        )}
       </div>
     );
   };

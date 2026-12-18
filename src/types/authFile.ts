@@ -90,6 +90,11 @@ export interface AuthFileItem {
   /** Cumulative success/failure counts normalized by the API boundary. */
   successCount?: number;
   failureCount?: number;
+  /** Cumulative non-inference control-plane/metadata call counts. */
+  controlPlaneSuccessCount?: number;
+  controlPlaneFailureCount?: number;
+  /** Cumulative local proxy rejections (backoff, cooldown, quarantine, TOS pause). */
+  proxyRejectedCount?: number;
   recent_requests?: RecentRequestBucket[];
   recentRequests?: RecentRequestBucket[];
   /** Absent on older servers. Never interpreted as credential health. */

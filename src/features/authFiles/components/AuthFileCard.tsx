@@ -3,6 +3,7 @@ import { getAuthFileRefreshKey } from '@/features/authFiles/manualRefresh';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/Button';
 import { LoadingSpinner } from '@/components/ui/LoadingSpinner';
+import { Modal } from '@/components/ui/Modal';
 import { SelectionCheckbox } from '@/components/ui/SelectionCheckbox';
 import { ToggleSwitch } from '@/components/ui/ToggleSwitch';
 import {
@@ -104,6 +105,10 @@ export function AuthFileCard(props: AuthFileCardProps) {
 
   const successCount = file.successCount ?? 0;
   const failureCount = file.failureCount ?? 0;
+  const controlPlaneSuccessCount = file.controlPlaneSuccessCount ?? 0;
+  const controlPlaneFailureCount = file.controlPlaneFailureCount ?? 0;
+  const controlPlaneTotalCount = controlPlaneSuccessCount + controlPlaneFailureCount;
+  const proxyRejectedCount = file.proxyRejectedCount ?? 0;
   const authIndexKey = typeof file.authIndex === 'string' ? file.authIndex : null;
   const isCooldownResetting = Boolean(authIndexKey && cooldownResetting[authIndexKey]);
   const statusData =
@@ -116,15 +121,45 @@ export function AuthFileCard(props: AuthFileCardProps) {
   // message) moves into the prompt's tip instead of a second warning above it.
   const needsSignIn = needsRecoverySignIn(file.recovery);
   const signInLabel = needsSignIn ? recoverySignInLabel(t, file.recovery) : '';
+  const hasValidationCooldown = Boolean(
+    file.cooldownSnapshot?.records?.some((record) => record.reason === 'validation_required')
+  );
   const needsAccountVerification = Boolean(
-    file.disabled === true &&
-      (file.terminalReason === 'validation_required' ||
-        rawStatusMessage === 'validation_required' ||
-        file.validationUrl)
+    file.terminalReason === 'validation_required' ||
+      rawStatusMessage === 'validation_required' ||
+      hasValidationCooldown ||
+      (file.disabled === true && file.validationUrl)
   );
   const showStatusWarning = Boolean(
     rawStatusMessage && hasStatusWarning && !needsSignIn && !needsAccountVerification
   );
+  const [verifyModalOpen, setVerifyModalOpen] = useState(false);
+  const [verifyLinkCopied, setVerifyLinkCopied] = useState(false);
+
+  const handleCopyValidationUrl = async () => {
+    const url = file.validationUrl;
+    if (!url) return;
+    try {
+      await navigator.clipboard.writeText(url);
+      setVerifyLinkCopied(true);
+      window.setTimeout(() => setVerifyLinkCopied(false), 2000);
+    } catch {
+      const textarea = document.createElement('textarea');
+      textarea.value = url;
+      textarea.setAttribute('readonly', '');
+      textarea.style.position = 'fixed';
+      textarea.style.opacity = '0';
+      document.body.appendChild(textarea);
+      textarea.select();
+      try {
+        document.execCommand('copy');
+        setVerifyLinkCopied(true);
+        window.setTimeout(() => setVerifyLinkCopied(false), 2000);
+      } finally {
+        document.body.removeChild(textarea);
+      }
+    }
+  };
 
   const priorityValue = Number.isSafeInteger(file.priority) ? file.priority : undefined;
   const weightValue = Number.isSafeInteger(file.weight) ? file.weight : undefined;
@@ -209,21 +244,24 @@ export function AuthFileCard(props: AuthFileCardProps) {
         <div className={styles.signIn}>
           <span className={styles.signInStatus}>
             <span className={styles.signInDot} aria-hidden="true" />
-            Verification required
+            {file.disabled === true ? 'Verification required' : 'Verification cooldown'}
           </span>
           {rawStatusMessage && rawStatusMessage !== 'validation_required' && (
             <InfoTip content={rawStatusMessage} label="Verification required" />
           )}
           {file.validationUrl ? (
-            <a
-              href={file.validationUrl}
-              target="_blank"
-              rel="noopener noreferrer"
+            <button
+              type="button"
               className={styles.signInAction}
-              title="Open Google account verification in a new tab"
+              onClick={() => {
+                setVerifyLinkCopied(false);
+                setVerifyModalOpen(true);
+              }}
+              aria-haspopup="dialog"
+              title="View or copy Google account verification link"
             >
               {file.validationUrlText || 'Authenticate now'}
-            </a>
+            </button>
           ) : (
             <button
               type="button"
@@ -236,6 +274,51 @@ export function AuthFileCard(props: AuthFileCardProps) {
             </button>
           )}
         </div>
+      )}
+
+      {file.validationUrl && (
+        <Modal
+          open={verifyModalOpen}
+          title="Verify Google account"
+          onClose={() => setVerifyModalOpen(false)}
+          footer={
+            <div className={styles.verifyModalFooter}>
+              <Button variant="secondary" size="sm" onClick={() => setVerifyModalOpen(false)}>
+                Close
+              </Button>
+              <a
+                href={file.validationUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className={styles.verifyModalOpenLink}
+              >
+                Open in new tab
+              </a>
+              <Button variant="primary" size="sm" onClick={handleCopyValidationUrl}>
+                {verifyLinkCopied ? 'Copied!' : 'Copy link'}
+              </Button>
+            </div>
+          }
+        >
+          <div className={styles.verifyModalBody}>
+            <p className={styles.verifyModalNotice}>
+              <strong>Single-account session required:</strong> Open this link in a browser
+              container, profile, or private window where{' '}
+              <strong>only {file.email || identity.primary}</strong> is signed in. Google&apos;s
+              verification page fails if any other Google account is signed into the same browser
+              session.
+            </p>
+            {file.disabled !== true && (
+              <p className={styles.verifyModalHint}>
+                This credential is currently in a 5-minute automatic retry cooldown. You can wait
+                for the automatic retry, or copy the link to verify immediately.
+              </p>
+            )}
+            <div className={styles.verifyModalUrlBox}>
+              <code>{file.validationUrl}</code>
+            </div>
+          </div>
+        </Modal>
       )}
 
       {needsSignIn && !needsAccountVerification && (
@@ -286,6 +369,27 @@ export function AuthFileCard(props: AuthFileCardProps) {
             </span>
           </span>
         </div>
+        {(controlPlaneTotalCount > 0 || proxyRejectedCount > 0) && (
+          <div className={styles.healthAuxCounts}>
+            {controlPlaneTotalCount > 0 && (
+              <span
+                className={styles.countControlPlane}
+                title={`Non-inference metadata & quota checks (${controlPlaneSuccessCount} ok, ${controlPlaneFailureCount} failed)`}
+              >
+                Control plane {controlPlaneSuccessCount}
+                {controlPlaneFailureCount > 0 ? ` (${controlPlaneFailureCount} err)` : ''}
+              </span>
+            )}
+            {proxyRejectedCount > 0 && (
+              <span
+                className={styles.countProxyRejected}
+                title="Requests rejected locally by the proxy (cooldown, backoff, quarantine, or TOS pause) without an upstream failure"
+              >
+                Proxy rejected {proxyRejectedCount}
+              </span>
+            )}
+          </div>
+        )}
         <ProviderStatusBar statusData={statusData} styles={styles} />
       </div>
 

@@ -272,6 +272,7 @@
     "cooldown_reason_invalid_grant": "유효하지 않은 권한 부여",
     "cooldown_reason_unauthorized": "권한 없음",
     "cooldown_reason_payment_required": "접근 제한됨 (402/403, 결제 진단 결과 아님)",
+    "cooldown_reason_validation_required": "계정 인증 필요",
     "cooldown_reason_not_found": "리소스를 찾을 수 없음",
     "cooldown_reason_model_not_supported": "지원되지 않는 모델",
     "cooldown_reason_transient_error": "일시적인 업스트림 오류",
