@@ -1080,7 +1080,17 @@
   "status_bar": {
     "success_short": "✓",
     "failure_short": "✗",
-    "no_requests": "요청 없음"
+    "no_requests": "요청 없음",
+    "success": "성공",
+    "upstream_errors": "업스트림 오류",
+    "proxy_rejected": "프록시 거부",
+    "control_plane": "컨트롤 플레인",
+    "bucket_general": "일반",
+    "bucket_general_hint": "컨트롤 플레인 호출, CLIProxy 내부 호출(사용량 조회, 주간 시작, 검증) 및 주간 버킷에 속하지 않는 모델",
+    "bucket_gemini": "Gemini 주간",
+    "bucket_gemini_hint": "Gemini 주간 및 5시간 할당량에서 차감되는 요청",
+    "bucket_third_party": "Claude/3p 주간",
+    "bucket_third_party_hint": "3p 주간 및 5시간 할당량에서 차감되는 Claude 및 GPT-OSS 요청(Claude Code)"
   },
   "logs": {
     "preview_too_large": "이 요청 로그는 2 MiB 미리보기 제한을 초과합니다. 다운로드하여 확인하세요.",

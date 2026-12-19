@@ -1096,7 +1096,17 @@
   "status_bar": {
     "success_short": "✓",
     "failure_short": "✗",
-    "no_requests": "Нет запросов"
+    "no_requests": "Нет запросов",
+    "success": "Успешно",
+    "upstream_errors": "Ошибки upstream",
+    "proxy_rejected": "Отклонено прокси",
+    "control_plane": "Управляющие вызовы",
+    "bucket_general": "Общее",
+    "bucket_general_hint": "Управляющие вызовы, внутренние вызовы CLIProxy (опрос использования, недельный запуск, проверка) и модели вне недельных квот",
+    "bucket_gemini": "Gemini, неделя",
+    "bucket_gemini_hint": "Запросы, учитываемые в недельной и 5-часовой квоте Gemini",
+    "bucket_third_party": "Claude/3p, неделя",
+    "bucket_third_party_hint": "Запросы Claude и GPT-OSS (Claude Code), учитываемые в недельной и 5-часовой квоте 3p"
   },
   "logs": {
     "preview_too_large": "Журнал запроса превышает лимит предпросмотра в 2 МиБ. Скачайте его для просмотра.",
