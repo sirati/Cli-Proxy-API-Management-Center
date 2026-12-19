@@ -56,6 +56,7 @@ import iconXiaomi from '@/assets/icons/xiaomi.svg';
 import iconStepfun from '@/assets/icons/stepfun.svg';
 import iconStepfunDark from '@/assets/icons/stepfun-dark.svg';
 import styles from './SystemPage.module.scss';
+import { HarnessStatusPanel } from '@/components/system/HarnessStatusPanel';
 
 const MODEL_CATEGORY_ICONS: Record<string, string | { light: string; dark: string }> = {
   devin: { light: iconDevinLight, dark: iconDevinDark },
@@ -567,6 +568,7 @@ export function SystemPage() {
         </section>
 
         <aside className={styles.sidebar}>
+          <HarnessStatusPanel />
           <section className={styles.resources} data-reveal>
             <header>
               <h2>{t('system_info.quick_links_title')}</h2>

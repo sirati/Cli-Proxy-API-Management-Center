@@ -2019,7 +2019,20 @@
     "clear_login_desc": "Xóa dữ liệu đăng nhập đã lưu cục bộ và đăng xuất.",
     "clear_login_button": "Xóa dữ liệu đăng nhập",
     "clear_login_confirm": "Xóa dữ liệu đăng nhập cục bộ và đăng xuất ngay?",
-    "models_catalog_sources_link": "Nguồn danh mục"
+    "models_catalog_sources_link": "Nguồn danh mục",
+    "harness_title": "Harness binaries",
+    "harness_desc": "External CLIs the proxy starts for weekly starters and agy usage polling, as resolved where the proxy runs. The proxy starts none of them unless a feature that needs it is configured.",
+    "harness_refresh": "Recheck",
+    "harness_unsupported": "This backend does not report harness binaries.",
+    "harness_name_codex": "Codex CLI",
+    "harness_name_agy": "Antigravity CLI (agy)",
+    "harness_found": "Found",
+    "harness_missing": "Not found",
+    "harness_sandboxed": "Runs sandboxed through agy-namespace",
+    "harness_unsandboxed": "Not sandboxed",
+    "harness_used_by": "Used by: {{features}}",
+    "harness_unused": "No configured feature runs it",
+    "harness_agy_sandbox_note": "agy in account mode must run sandboxed. The relay environment variables redirect its Cloud Code, AICode and userinfo calls, but agy still sends telemetry to play.googleapis.com directly. agy-namespace (nixosModules.agy) sends the direct Google hosts to loopback in a private mount namespace."
   },
   "notification": {
     "request_log_updated": "Đã cập nhật cài đặt ghi log yêu cầu",
