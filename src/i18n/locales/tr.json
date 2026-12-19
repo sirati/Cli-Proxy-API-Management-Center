@@ -1080,7 +1080,17 @@
   "status_bar": {
     "success_short": "✓",
     "failure_short": "✗",
-    "no_requests": "İstek Yok"
+    "no_requests": "İstek Yok",
+    "success": "Başarılı",
+    "upstream_errors": "Upstream hataları",
+    "proxy_rejected": "Proxy reddetti",
+    "control_plane": "Kontrol düzlemi",
+    "bucket_general": "Genel",
+    "bucket_general_hint": "Kontrol düzlemi çağrıları, CLIProxy iç çağrıları (kullanım sorguları, haftalık başlatıcı, doğrulama) ve haftalık kotaların dışındaki modeller",
+    "bucket_gemini": "Gemini haftalık",
+    "bucket_gemini_hint": "Gemini haftalık ve 5 saatlik kotasından düşülen istekler",
+    "bucket_third_party": "Claude/3p haftalık",
+    "bucket_third_party_hint": "3p haftalık ve 5 saatlik kotasından düşülen Claude ve GPT-OSS istekleri (Claude Code)"
   },
   "logs": {
     "preview_too_large": "Bu İstek Günlüğü 2 MiB Önizleme Sınırını Aşıyor. Görmek için İndir.",

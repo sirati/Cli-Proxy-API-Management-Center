@@ -1080,7 +1080,17 @@
   "status_bar": {
     "success_short": "✓",
     "failure_short": "✗",
-    "no_requests": "No requests"
+    "no_requests": "No requests",
+    "success": "Success",
+    "upstream_errors": "Upstream errors",
+    "proxy_rejected": "Proxy rejected",
+    "control_plane": "Control plane",
+    "bucket_general": "General",
+    "bucket_general_hint": "Control-plane calls, CLIProxy-internal calls (usage polls, weekly starter, verification), and models outside the weekly buckets",
+    "bucket_gemini": "Gemini weekly",
+    "bucket_gemini_hint": "Requests counted against the Gemini weekly and 5-hour quota",
+    "bucket_third_party": "Claude/3p weekly",
+    "bucket_third_party_hint": "Claude and GPT-OSS requests (Claude Code) counted against the 3p weekly and 5-hour quota"
   },
   "logs": {
     "preview_too_large": "This request log exceeds the 2 MiB preview limit. Download it to view.",

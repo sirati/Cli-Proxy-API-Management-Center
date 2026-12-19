@@ -18,7 +18,21 @@ export interface StatusBarData {
   totalFailure: number;
   totalControlPlane: number;
   totalProxyRejected: number;
+  /** Proxy rejections count as errors in the block colour and success rate. */
+  rejectedCountsAsFailure?: boolean;
 }
+
+/** Outcome counts of one slot within one Antigravity quota bucket. */
+export interface RecentRequestCounts {
+  success: number;
+  /** Upstream failures. */
+  failed: number;
+  proxyRejected: number;
+}
+
+export const RECENT_REQUEST_QUOTA_BUCKETS = ['general', 'gemini', 'thirdParty'] as const;
+export type RecentRequestQuotaBucketKey = (typeof RECENT_REQUEST_QUOTA_BUCKETS)[number];
+export type RecentRequestQuotaBuckets = Record<RecentRequestQuotaBucketKey, RecentRequestCounts>;
 
 export interface RecentRequestBucket {
   time?: string;
@@ -28,6 +42,8 @@ export interface RecentRequestBucket {
   controlPlane?: number;
   proxy_rejected?: number;
   proxyRejected?: number;
+  /** Per Antigravity quota bucket split; present only for Antigravity credentials. */
+  quotaBuckets?: RecentRequestQuotaBuckets;
 }
 
 export interface RecentRequestUsageEntry {
@@ -89,6 +105,47 @@ export function normalizeRecentRequestAuthIndex(value: unknown): string | null {
   return null;
 }
 
+const asRecord = (value: unknown): Record<string, unknown> | null =>
+  value && typeof value === 'object' && !Array.isArray(value)
+    ? (value as Record<string, unknown>)
+    : null;
+
+const emptyRecentRequestCounts = (): RecentRequestCounts => ({
+  success: 0,
+  failed: 0,
+  proxyRejected: 0,
+});
+
+const emptyRecentRequestQuotaBuckets = (): RecentRequestQuotaBuckets => ({
+  general: emptyRecentRequestCounts(),
+  gemini: emptyRecentRequestCounts(),
+  thirdParty: emptyRecentRequestCounts(),
+});
+
+const normalizeRecentRequestCounts = (input: unknown): RecentRequestCounts => {
+  const record = asRecord(input) ?? {};
+  return {
+    success: toFiniteNumber(record.success),
+    failed: toFiniteNumber(record.failed),
+    proxyRejected: toFiniteNumber(record.proxy_rejected ?? record.proxyRejected),
+  };
+};
+
+/** Reads the backend `quota_buckets` object (keys `general`, `gemini`, `3p`). */
+const normalizeRecentRequestQuotaBuckets = (
+  input: unknown
+): RecentRequestQuotaBuckets | undefined => {
+  const record = asRecord(input);
+  if (!record) {
+    return undefined;
+  }
+  return {
+    general: normalizeRecentRequestCounts(record.general),
+    gemini: normalizeRecentRequestCounts(record.gemini),
+    thirdParty: normalizeRecentRequestCounts(record['3p'] ?? record.thirdParty),
+  };
+};
+
 export function normalizeRecentRequestBuckets(input: unknown): RecentRequestBucket[] {
   if (!Array.isArray(input)) {
     return [];
@@ -99,6 +156,9 @@ export function normalizeRecentRequestBuckets(input: unknown): RecentRequestBuck
     const time = typeof record.time === 'string' ? record.time : undefined;
     const controlPlane = toFiniteNumber(record.control_plane ?? record.controlPlane);
     const proxyRejected = toFiniteNumber(record.proxy_rejected ?? record.proxyRejected);
+    const quotaBuckets = normalizeRecentRequestQuotaBuckets(
+      record.quota_buckets ?? record.quotaBuckets
+    );
 
     return {
       ...(time ? { time } : {}),
@@ -106,6 +166,7 @@ export function normalizeRecentRequestBuckets(input: unknown): RecentRequestBuck
       failed: toFiniteNumber(record.failed),
       ...(controlPlane > 0 ? { controlPlane } : {}),
       ...(proxyRejected > 0 ? { proxyRejected } : {}),
+      ...(quotaBuckets ? { quotaBuckets } : {}),
     };
   });
 }
@@ -160,6 +221,14 @@ export function mergeRecentRequestBucketGroups(
       target.failed += bucket.failed;
       target.controlPlane = (target.controlPlane ?? 0) + (bucket.controlPlane ?? bucket.control_plane ?? 0);
       target.proxyRejected = (target.proxyRejected ?? 0) + (bucket.proxyRejected ?? bucket.proxy_rejected ?? 0);
+      if (bucket.quotaBuckets) {
+        const quota = (target.quotaBuckets ??= emptyRecentRequestQuotaBuckets());
+        RECENT_REQUEST_QUOTA_BUCKETS.forEach((key) => {
+          quota[key].success += bucket.quotaBuckets![key].success;
+          quota[key].failed += bucket.quotaBuckets![key].failed;
+          quota[key].proxyRejected += bucket.quotaBuckets![key].proxyRejected;
+        });
+      }
       if (!target.time && bucket.time) {
         target.time = bucket.time;
       }
@@ -183,7 +252,45 @@ export function sumRecentRequests(buckets: RecentRequestBucket[]): {
 }
 
 export function statusBarDataFromRecentRequests(buckets: RecentRequestBucket[]): StatusBarData {
+  return buildStatusBarData(normalizeRecentRequestBuckets(buckets), false);
+}
+
+/**
+ * Splits Antigravity recent requests into one status bar per quota bucket.
+ * Proxy rejections count as errors in each bar's colour. Returns null when the
+ * backend sent no per-bucket split (older backend or another provider).
+ */
+export function quotaStatusBarsFromRecentRequests(
+  buckets: RecentRequestBucket[]
+): Record<RecentRequestQuotaBucketKey, StatusBarData> | null {
   const normalizedBuckets = normalizeRecentRequestBuckets(buckets);
+  if (!normalizedBuckets.some((bucket) => bucket.quotaBuckets)) {
+    return null;
+  }
+  const barFor = (key: RecentRequestQuotaBucketKey): StatusBarData =>
+    buildStatusBarData(
+      normalizedBuckets.map((bucket) => {
+        const counts = bucket.quotaBuckets?.[key] ?? emptyRecentRequestCounts();
+        return {
+          ...(bucket.time ? { time: bucket.time } : {}),
+          success: counts.success,
+          failed: counts.failed,
+          proxyRejected: counts.proxyRejected,
+        };
+      }),
+      true
+    );
+  return {
+    general: barFor('general'),
+    gemini: barFor('gemini'),
+    thirdParty: barFor('thirdParty'),
+  };
+}
+
+function buildStatusBarData(
+  normalizedBuckets: RecentRequestBucket[],
+  rejectedCountsAsFailure: boolean
+): StatusBarData {
   const emptyBucketCount = Math.max(0, RECENT_REQUEST_BLOCK_COUNT - normalizedBuckets.length);
   const blockStats: RecentRequestBucket[] = [
     ...Array.from({ length: emptyBucketCount }, () => ({
@@ -210,7 +317,8 @@ export function statusBarDataFromRecentRequests(buckets: RecentRequestBucket[]):
     const failure = bucket.failed;
     const controlPlane = bucket.controlPlane ?? bucket.control_plane ?? 0;
     const proxyRejected = bucket.proxyRejected ?? bucket.proxy_rejected ?? 0;
-    const total = success + failure;
+    const errors = rejectedCountsAsFailure ? failure + proxyRejected : failure;
+    const total = success + errors;
 
     totalSuccess += success;
     totalFailure += failure;
@@ -219,7 +327,7 @@ export function statusBarDataFromRecentRequests(buckets: RecentRequestBucket[]):
 
     if (total === 0) {
       blocks.push('idle');
-    } else if (failure === 0) {
+    } else if (errors === 0) {
       blocks.push('success');
     } else if (success === 0) {
       blocks.push('failure');
@@ -239,7 +347,7 @@ export function statusBarDataFromRecentRequests(buckets: RecentRequestBucket[]):
     });
   });
 
-  const total = totalSuccess + totalFailure;
+  const total = totalSuccess + totalFailure + (rejectedCountsAsFailure ? totalProxyRejected : 0);
 
   return {
     blocks,
@@ -249,5 +357,6 @@ export function statusBarDataFromRecentRequests(buckets: RecentRequestBucket[]):
     totalFailure,
     totalControlPlane,
     totalProxyRejected,
+    ...(rejectedCountsAsFailure ? { rejectedCountsAsFailure } : {}),
   };
 }

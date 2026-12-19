@@ -110,6 +110,10 @@
   color: var(--viz-failure);
 }
 
+.tooltipRejected {
+  color: var(--warning-text, var(--quota-medium-color));
+}
+
 .tooltipRate {
   color: var(--text-secondary);
 }

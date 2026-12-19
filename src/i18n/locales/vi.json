@@ -1025,7 +1025,17 @@
   "status_bar": {
     "success_short": "✓",
     "failure_short": "✗",
-    "no_requests": "Không có yêu cầu"
+    "no_requests": "Không có yêu cầu",
+    "success": "Thành công",
+    "upstream_errors": "Lỗi upstream",
+    "proxy_rejected": "Proxy từ chối",
+    "control_plane": "Control plane",
+    "bucket_general": "Chung",
+    "bucket_general_hint": "Lệnh gọi control plane, lệnh gọi nội bộ của CLIProxy (truy vấn mức sử dụng, khởi động hằng tuần, xác minh) và các model ngoài hạn mức tuần",
+    "bucket_gemini": "Gemini hằng tuần",
+    "bucket_gemini_hint": "Yêu cầu tính vào hạn mức tuần và 5 giờ của Gemini",
+    "bucket_third_party": "Claude/3p hằng tuần",
+    "bucket_third_party_hint": "Yêu cầu Claude và GPT-OSS (Claude Code) tính vào hạn mức tuần và 5 giờ của 3p"
   },
   "logs": {
     "title": "Trình xem Log",

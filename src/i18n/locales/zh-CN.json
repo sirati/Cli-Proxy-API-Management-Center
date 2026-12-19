@@ -1072,7 +1072,17 @@
   "status_bar": {
     "success_short": "✓",
     "failure_short": "✗",
-    "no_requests": "无请求"
+    "no_requests": "无请求",
+    "success": "成功",
+    "upstream_errors": "上游错误",
+    "proxy_rejected": "代理拒绝",
+    "control_plane": "控制面",
+    "bucket_general": "通用",
+    "bucket_general_hint": "控制面调用、CLIProxy 内部调用（用量查询、每周启动、验证）以及不属于每周额度的模型",
+    "bucket_gemini": "Gemini 每周",
+    "bucket_gemini_hint": "计入 Gemini 每周及 5 小时额度的请求",
+    "bucket_third_party": "Claude/3p 每周",
+    "bucket_third_party_hint": "计入 3p 每周及 5 小时额度的 Claude 和 GPT-OSS 请求（Claude Code）"
   },
   "logs": {
     "preview_too_large": "报文超过 2 MiB 预览限制，请下载查看",

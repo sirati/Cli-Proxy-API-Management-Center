@@ -1,0 +1,37 @@
+/* Three stacked recent-request bars for Antigravity quota buckets. The thin
+ * overrides are scoped under .bars so they outrank the card's status bar styles. */
+
+.bars {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.label {
+  flex: 0 0 96px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 10.5px;
+  color: var(--text-tertiary);
+  cursor: help;
+}
+
+.bars .thinBar {
+  flex: 1;
+  min-width: 0;
+}
+
+.bars .thinBlock {
+  height: 6px;
+}
+
+.bars .thinRate {
+  font-size: 10.5px;
+}

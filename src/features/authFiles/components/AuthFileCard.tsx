@@ -16,7 +16,7 @@ import {
   IconSettings,
   IconTrash2,
 } from '@/components/ui/icons';
-import { ProviderStatusBar } from '@/components/providers/ProviderStatusBar';
+import { AuthFileStatusBars } from './AuthFileStatusBars';
 import type { AuthFileItem } from '@/types';
 import { statusBarDataFromRecentRequests } from '@/utils/recentRequests';
 import { formatDateTimeValue, formatFileSize } from '@/utils/format';
@@ -392,7 +392,7 @@ export function AuthFileCard(props: AuthFileCardProps) {
             )}
           </div>
         )}
-        <ProviderStatusBar statusData={statusData} styles={styles} />
+        <AuthFileStatusBars file={file} statusData={statusData} styles={styles} />
       </div>
 
       <div className={styles.metaRow}>

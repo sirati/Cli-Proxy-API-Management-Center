@@ -45,13 +45,74 @@ interface ProviderStatusBarProps {
   styles?: StylesModule;
 }
 
-export function ProviderStatusBar({ statusData, styles: stylesProp }: ProviderStatusBarProps) {
+interface ProviderStatusTooltipProps {
+  detail: StatusBlockDetail;
+  rejectedCountsAsFailure?: boolean;
+  positionClass?: string;
+  styles?: StylesModule;
+}
+
+/**
+ * Per-slot breakdown: successes, upstream errors and proxy rejections on
+ * separate lines. Bars that count proxy rejections as errors always list them
+ * so the breakdown shows which kind of error coloured the block.
+ */
+export function ProviderStatusTooltip({
+  detail,
+  rejectedCountsAsFailure,
+  positionClass = '',
+  styles: stylesProp,
+}: ProviderStatusTooltipProps) {
   const { t } = useTranslation();
+  const s = (stylesProp || defaultStyles) as StylesModule;
+  const total = detail.success + detail.failure + detail.proxyRejected;
+  const timeRange = `${formatTime(detail.startTime)} – ${formatTime(detail.endTime)}`;
+  const showProxyRejected = rejectedCountsAsFailure || detail.proxyRejected > 0;
+
+  return (
+    <div className={`${s.statusTooltip} ${positionClass}`}>
+      <span className={s.tooltipTime}>{timeRange}</span>
+      {total > 0 ? (
+        <>
+          <span className={`${s.tooltipStats} ${s.tooltipSuccess}`}>
+            {t('status_bar.success_short')} {t('status_bar.success')} {detail.success}
+          </span>
+          <span className={`${s.tooltipStats} ${s.tooltipFailure}`}>
+            {t('status_bar.failure_short')} {t('status_bar.upstream_errors')} {detail.failure}
+          </span>
+          {showProxyRejected && (
+            <span className={`${s.tooltipStats} ${s.tooltipRejected ?? ''}`}>
+              {t('status_bar.proxy_rejected')} {detail.proxyRejected}
+            </span>
+          )}
+          {detail.rate >= 0 && (
+            <span className={`${s.tooltipStats} ${s.tooltipRate}`}>
+              ({(detail.rate * 100).toFixed(1)}%)
+            </span>
+          )}
+        </>
+      ) : (
+        <span className={s.tooltipStats}>{t('status_bar.no_requests')}</span>
+      )}
+      {detail.controlPlane > 0 && (
+        <span className={s.tooltipStats}>
+          {t('status_bar.control_plane')} {detail.controlPlane}
+        </span>
+      )}
+    </div>
+  );
+}
+
+export function ProviderStatusBar({ statusData, styles: stylesProp }: ProviderStatusBarProps) {
   const s = (stylesProp || defaultStyles) as StylesModule;
   const [activeTooltip, setActiveTooltip] = useState<number | null>(null);
   const blocksRef = useRef<HTMLDivElement>(null);
 
-  const hasData = statusData.totalSuccess + statusData.totalFailure > 0;
+  const hasData =
+    statusData.totalSuccess +
+      statusData.totalFailure +
+      (statusData.rejectedCountsAsFailure ? statusData.totalProxyRejected : 0) >
+    0;
   const rateClass = !hasData
     ? ''
     : statusData.successRate >= 90
@@ -97,36 +158,14 @@ export function ProviderStatusBar({ statusData, styles: stylesProp }: ProviderSt
     return '';
   };
 
-  const renderTooltip = (detail: StatusBlockDetail, idx: number) => {
-    const total = detail.success + detail.failure;
-    const posClass = getTooltipPositionClass(idx, statusData.blockDetails.length);
-    const timeRange = `${formatTime(detail.startTime)} – ${formatTime(detail.endTime)}`;
-
-    return (
-      <div className={`${s.statusTooltip} ${posClass}`}>
-        <span className={s.tooltipTime}>{timeRange}</span>
-        {total > 0 ? (
-          <span className={s.tooltipStats}>
-            <span className={s.tooltipSuccess}>
-              {t('status_bar.success_short')} {detail.success}
-            </span>
-            <span className={s.tooltipFailure}>
-              {t('status_bar.failure_short')} {detail.failure}
-            </span>
-            <span className={s.tooltipRate}>({(detail.rate * 100).toFixed(1)}%)</span>
-          </span>
-        ) : (
-          <span className={s.tooltipStats}>{t('status_bar.no_requests')}</span>
-        )}
-        {(detail.controlPlane > 0 || detail.proxyRejected > 0) && (
-          <span className={s.tooltipStats}>
-            {detail.controlPlane > 0 && <span>Control plane {detail.controlPlane}</span>}
-            {detail.proxyRejected > 0 && <span>Proxy rejected {detail.proxyRejected}</span>}
-          </span>
-        )}
-      </div>
-    );
-  };
+  const renderTooltip = (detail: StatusBlockDetail, idx: number) => (
+    <ProviderStatusTooltip
+      detail={detail}
+      rejectedCountsAsFailure={statusData.rejectedCountsAsFailure}
+      positionClass={getTooltipPositionClass(idx, statusData.blockDetails.length)}
+      styles={s}
+    />
+  );
 
   return (
     <div className={s.statusBar}>
