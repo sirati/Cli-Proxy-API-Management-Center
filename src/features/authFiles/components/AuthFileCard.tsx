@@ -7,15 +7,10 @@ import { Modal } from '@/components/ui/Modal';
 import { SelectionCheckbox } from '@/components/ui/SelectionCheckbox';
 import { SubscriptionLapsedBadge } from './SubscriptionLapsedBadge';
 import { UseOnceButtons } from './UseOnceButtons';
+import { AuthFileActionsMenu } from './AuthFileActionsMenu';
+import { activeUseOnceTarget } from '@/features/authFiles/useOncePlan';
 import { ToggleSwitch } from '@/components/ui/ToggleSwitch';
-import {
-  IconDownload,
-  IconInfo,
-  IconModelCluster,
-  IconRefreshCw,
-  IconSettings,
-  IconTrash2,
-} from '@/components/ui/icons';
+import { IconInfo, IconRefreshCw, IconSettings } from '@/components/ui/icons';
 import { ProviderStatusBar } from '@/components/providers/ProviderStatusBar';
 import type { AuthFileItem } from '@/types';
 import { statusBarDataFromRecentRequests } from '@/utils/recentRequests';
@@ -66,6 +61,11 @@ export type AuthFileCardProps = {
   onDelete: (name: string) => void;
   onToggleStatus: (file: AuthFileItem, enabled: boolean, useOnceTarget?: number) => void;
   onToggleSelect: (name: string) => void;
+  /** Opens the use-once dialog; Claude and Codex only. */
+  onOpenUseOnce?: (file: AuthFileItem) => void;
+  /** Codex credit toggle; omitted hides it. */
+  onToggleCreditUsage?: (file: AuthFileItem, allow: boolean) => void;
+  creditUsageUpdating?: boolean;
 };
 
 export function AuthFileCard(props: AuthFileCardProps) {
@@ -91,12 +91,19 @@ export function AuthFileCard(props: AuthFileCardProps) {
     onDelete,
     onToggleStatus,
     onToggleSelect,
+    onOpenUseOnce,
+    onToggleCreditUsage,
+    creditUsageUpdating,
   } = props;
 
   const isRuntimeOnly = isRuntimeOnlyAuthFile(file);
   const providerKey = normalizeProviderKey(String(file.type ?? file.provider ?? 'unknown'));
   const isAistudio = providerKey === 'aistudio';
   const showModelsButton = !isRuntimeOnly || isAistudio;
+  const supportsUseOnce =
+    !isRuntimeOnly && (providerKey === 'claude' || providerKey === 'codex') && Boolean(onOpenUseOnce);
+  const showCreditToggle =
+    providerKey === 'codex' && !isRuntimeOnly && file.allowCreditUsage !== undefined;
   const showManualRefreshButton = !isRuntimeOnly && supportsAuthFileManualRefresh(providerKey);
   const isManualRefreshing = manualRefreshing[getAuthFileRefreshKey(file)] === true;
   const typeLabel = getTypeLabel(t, providerKey);
@@ -442,18 +449,24 @@ export function AuthFileCard(props: AuthFileCardProps) {
 
       <footer className={styles.actions}>
         <div className={styles.actionsMain}>
-          {showModelsButton && (
-            <Button
-              variant="secondary"
-              size="sm"
-              onClick={() => onShowModels(file)}
-              title={t('auth_files.models_button')}
-              disabled={disableControls}
-            >
-              <IconModelCluster size={14} />
-              {t('auth_files.models_button')}
-            </Button>
-          )}
+          <AuthFileActionsMenu
+            name={file.name}
+            disabled={disableControls || isManualRefreshing}
+            showUseOnce={supportsUseOnce}
+            showModels={showModelsButton}
+            showDownload={!isRuntimeOnly}
+            showDelete={!isRuntimeOnly}
+            deleting={deleting === file.name}
+            allowCreditUsage={showCreditToggle ? file.allowCreditUsage : undefined}
+            creditUsageUpdating={creditUsageUpdating}
+            onUseOnce={() => onOpenUseOnce?.(file)}
+            onShowModels={() => onShowModels(file)}
+            onDownload={() => onDownload(file.name)}
+            onDelete={() => onDelete(file.name)}
+            onToggleCreditUsage={
+              onToggleCreditUsage ? (allow) => onToggleCreditUsage(file, allow) : undefined
+            }
+          />
           {!isRuntimeOnly && (
             <div className={styles.utilityActions}>
               {showManualRefreshButton && (
@@ -476,32 +489,12 @@ export function AuthFileCard(props: AuthFileCardProps) {
               <Button
                 variant="secondary"
                 size="sm"
-                onClick={() => onDownload(file.name)}
-                className={styles.iconButton}
-                title={t('auth_files.download_button')}
-                disabled={disableControls}
-              >
-                <IconDownload size={15} />
-              </Button>
-              <Button
-                variant="secondary"
-                size="sm"
                 onClick={() => onOpenPrefixProxyEditor(file)}
                 className={styles.iconButton}
                 title={t('auth_files.prefix_proxy_button')}
                 disabled={disableControls || isManualRefreshing}
               >
                 <IconSettings size={15} />
-              </Button>
-              <Button
-                variant="danger"
-                size="sm"
-                onClick={() => onDelete(file.name)}
-                className={styles.iconButton}
-                title={t('auth_files.delete_button')}
-                disabled={disableControls || deleting === file.name || isManualRefreshing}
-              >
-                {deleting === file.name ? <LoadingSpinner size={14} /> : <IconTrash2 size={15} />}
               </Button>
             </div>
           )}
@@ -511,9 +504,15 @@ export function AuthFileCard(props: AuthFileCardProps) {
             {file.subscriptionLapsed === true && <SubscriptionLapsedBadge />}
             {file.useOnce ? (
               <UseOnceButtons
-                minRemaining={file.minRemaining ?? 0}
+                // A stopped run restarts at the saved minimum, as before plans existed.
+                minRemaining={
+                  file.routingStopped === true && file.useOncePhase !== 'reset'
+                    ? (file.minRemaining ?? 0)
+                    : activeUseOnceTarget(file)
+                }
                 credentialDisabled={file.disabled === true}
                 routingStopped={file.routingStopped === true}
+                phase={file.useOncePhase}
                 disabled={
                   disableControls ||
                   statusUpdating[getAuthFileRefreshKey(file)] === true ||

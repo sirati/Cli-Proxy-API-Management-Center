@@ -29,6 +29,8 @@ import { AuthFileDetailsSheet } from '@/features/authFiles/components/AuthFileDe
 import { getAuthFileRefreshKey } from '@/features/authFiles/manualRefresh';
 import { AuthFileRefreshResults } from '@/features/authFiles/components/AuthFileRefreshResults';
 import { AuthFileModelsModal } from '@/features/authFiles/components/AuthFileModelsModal';
+import { UseOncePlanModal } from '@/features/authFiles/components/UseOncePlanModal';
+import { useUseOncePlanActions } from '@/features/authFiles/hooks/useUseOncePlanActions';
 import { AuthFilesToolbar } from '@/features/authFiles/components/AuthFilesToolbar';
 import { BatchActionBar } from '@/features/authFiles/components/BatchActionBar';
 import { ModelRulesEntry } from '@/features/authFiles/components/ModelRulesEntry';
@@ -196,6 +198,13 @@ export function AuthFilesPage() {
     batchSetStatus,
     batchDelete,
   } = useAuthFilesData({ onFilesMutated: invalidateDerivedCaches });
+
+  const useOncePlan = useUseOncePlanActions({
+    files,
+    reload: () => loadFiles({ background: true }),
+    showNotification,
+    t,
+  });
 
   const recoveryFile =
     recoveryTarget?.revision === apiClient.getConnectionRevision()
@@ -622,6 +631,9 @@ export function AuthFilesPage() {
       onDelete={handleDelete}
       onToggleStatus={handleStatusToggle}
       onToggleSelect={toggleSelect}
+      onOpenUseOnce={useOncePlan.openPlan}
+      onToggleCreditUsage={useOncePlan.toggleCreditUsage}
+      creditUsageUpdating={useOncePlan.creditUpdating[getAuthFileRefreshKey(file)] === true}
     />
   );
 
@@ -808,6 +820,17 @@ export function AuthFilesPage() {
         onClose={closeModelsModal}
         onCopyText={copyTextWithNotification}
       />
+
+      {useOncePlan.planFile && (
+        <UseOncePlanModal
+          key={getAuthFileRefreshKey(useOncePlan.planFile)}
+          file={useOncePlan.planFile}
+          busy={useOncePlan.planBusy || disableControls}
+          onClose={useOncePlan.closePlan}
+          onStart={(file, steps) => void useOncePlan.startPlan(file, steps)}
+          onCancelPlan={(file) => void useOncePlan.cancelPlan(file)}
+        />
+      )}
 
       {isCurrentLayer && recoveryFile && recoveryTarget && !disableControls && (
         <CredentialRecoveryDialog

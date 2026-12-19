@@ -30,6 +30,7 @@ export function CodexQuotaBody({
   classes,
   planItems,
   afterPlan,
+  creditItems,
 }: QuotaBodyProps<CodexQuotaState>) {
   const { t, i18n } = useTranslation();
   const now = useNow();
@@ -114,6 +115,7 @@ export function CodexQuotaBody({
               </span>
             </span>
           )}
+          {(creditsUnlimited || creditBalance !== null) && creditItems}
           {rateLimitResetCreditsAvailableCount !== null && (
             <span className={classes.codexPlanItem}>
               <span className={classes.codexPlanLabel}>{t('codex_quota.reset_credits_label')}</span>
