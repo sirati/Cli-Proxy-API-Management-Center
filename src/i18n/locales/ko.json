@@ -2074,7 +2074,20 @@
     "clear_login_desc": "로컬에 저장된 로그인 데이터를 지우고 로그아웃합니다.",
     "clear_login_button": "로그인 데이터 지우기",
     "clear_login_confirm": "로컬 로그인 데이터를 지우고 지금 로그아웃하시겠습니까?",
-    "models_catalog_sources_link": "카탈로그 소스"
+    "models_catalog_sources_link": "카탈로그 소스",
+    "harness_title": "Harness binaries",
+    "harness_desc": "External CLIs the proxy starts for weekly starters and agy usage polling, as resolved where the proxy runs. The proxy starts none of them unless a feature that needs it is configured.",
+    "harness_refresh": "Recheck",
+    "harness_unsupported": "This backend does not report harness binaries.",
+    "harness_name_codex": "Codex CLI",
+    "harness_name_agy": "Antigravity CLI (agy)",
+    "harness_found": "Found",
+    "harness_missing": "Not found",
+    "harness_sandboxed": "Runs sandboxed through agy-namespace",
+    "harness_unsandboxed": "Not sandboxed",
+    "harness_used_by": "Used by: {{features}}",
+    "harness_unused": "No configured feature runs it",
+    "harness_agy_sandbox_note": "agy in account mode must run sandboxed. The relay environment variables redirect its Cloud Code, AICode and userinfo calls, but agy still sends telemetry to play.googleapis.com directly. agy-namespace (nixosModules.agy) sends the direct Google hosts to loopback in a private mount namespace."
   },
   "notification": {
     "trusted_proxies_restart_required": "신뢰할 수 있는 프록시 설정이 저장되었습니다. 적용하려면 백엔드를 재시작하세요.",

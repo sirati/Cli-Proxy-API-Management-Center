@@ -2074,7 +2074,20 @@
     "clear_login_desc": "Clear locally saved login data and sign out.",
     "clear_login_button": "Clear login data",
     "clear_login_confirm": "Clear local login data and sign out now?",
-    "models_catalog_sources_link": "Catalog sources"
+    "models_catalog_sources_link": "Catalog sources",
+    "harness_title": "Harness binaries",
+    "harness_desc": "External CLIs the proxy starts for weekly starters and agy usage polling, as resolved where the proxy runs. The proxy starts none of them unless a feature that needs it is configured.",
+    "harness_refresh": "Recheck",
+    "harness_unsupported": "This backend does not report harness binaries.",
+    "harness_name_codex": "Codex CLI",
+    "harness_name_agy": "Antigravity CLI (agy)",
+    "harness_found": "Found",
+    "harness_missing": "Not found",
+    "harness_sandboxed": "Runs sandboxed through agy-namespace",
+    "harness_unsandboxed": "Not sandboxed",
+    "harness_used_by": "Used by: {{features}}",
+    "harness_unused": "No configured feature runs it",
+    "harness_agy_sandbox_note": "agy in account mode must run sandboxed. The relay environment variables redirect its Cloud Code, AICode and userinfo calls, but agy still sends telemetry to play.googleapis.com directly. agy-namespace (nixosModules.agy) sends the direct Google hosts to loopback in a private mount namespace."
   },
   "notification": {
     "trusted_proxies_restart_required": "Trusted proxy settings saved. Restart the backend to apply them.",

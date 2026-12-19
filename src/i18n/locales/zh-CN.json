@@ -2066,7 +2066,20 @@
     "clear_login_desc": "清理本地保存的登录信息并退出登录。",
     "clear_login_button": "清理登录信息",
     "clear_login_confirm": "确认清理本地登录信息并退出登录？",
-    "models_catalog_sources_link": "目录来源"
+    "models_catalog_sources_link": "目录来源",
+    "harness_title": "外部 CLI 程序",
+    "harness_desc": "代理为每周启动和 agy 用量轮询运行的外部 CLI，按代理运行环境解析。只有配置了需要它的功能时代理才会启动。",
+    "harness_refresh": "重新检查",
+    "harness_unsupported": "此后端不提供外部 CLI 状态。",
+    "harness_name_codex": "Codex CLI",
+    "harness_name_agy": "Antigravity CLI (agy)",
+    "harness_found": "已找到",
+    "harness_missing": "未找到",
+    "harness_sandboxed": "通过 agy-namespace 沙箱运行",
+    "harness_unsandboxed": "未沙箱化",
+    "harness_used_by": "使用者：{{features}}",
+    "harness_unused": "没有已配置的功能会运行它",
+    "harness_agy_sandbox_note": "账号模式下的 agy 必须在沙箱中运行。中继环境变量会重定向其 Cloud Code、AICode 和 userinfo 请求，但 agy 仍会直接向 play.googleapis.com 发送遥测。agy-namespace（nixosModules.agy）在私有挂载命名空间中把这些 Google 主机指向回环地址。"
   },
   "notification": {
     "trusted_proxies_restart_required": "可信代理配置已保存，重启后端后生效。",
