@@ -26,6 +26,7 @@ import { ClaudeResetGrantDetails } from '../providers/claude/ClaudeResetGrantDet
 import { hasClaudeUsageData } from '../providers/claude/data';
 import { CodexCreditOverageDialog } from '../providers/codex/CodexCreditOverageDialog';
 import { CodexCreditOverageRow } from '../providers/codex/CodexCreditOverageRow';
+import { CodexCreditGateChip } from '../providers/codex/CodexCreditGateChip';
 import { useCodexCreditOverage } from '../providers/codex/useCodexCreditOverage';
 import { useAntigravityQuotaFeed } from '../providers/antigravity/useAntigravityQuotaFeed';
 import bodyStyles from './QuotaBody.module.scss';
@@ -217,6 +218,11 @@ export function QuotaCard(props: QuotaCardProps) {
             classes={quotaClasses}
             planItems={claudePlanItems}
             afterPlan={entry.type === 'codex' ? codexAfterPlan : claudeAfterPlan}
+            creditItems={
+              entry.type === 'codex' ? (
+                <CodexCreditGateChip file={file} classes={quotaClasses} />
+              ) : undefined
+            }
           />
         ) : !retainedClaudeUsage ? (
           <div className={styles.idleHint}>{t(`${adapter.i18nPrefix}.idle`)}</div>

@@ -111,6 +111,8 @@ export interface QuotaBodyProps<TState> {
   classes: QuotaClassMap;
   /** Host-owned chips appended to the provider's plan row (`codexPlanItem` spans). */
   planItems?: ReactNode;
+  /** Host-owned chip placed right after the Codex credit balance. */
+  creditItems?: ReactNode;
   /** Host-owned content placed right after the plan row, before usage rows. */
   afterPlan?: ReactNode;
 }

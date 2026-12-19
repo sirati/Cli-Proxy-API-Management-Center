@@ -50,6 +50,11 @@ export interface CredentialRecovery {
   renewal?: string;
 }
 
+/** One use-once plan step: use the weekly window down to `target` %, or redeem a weekly reset. */
+export type UseOncePlanStep = { action: 'use'; target: number } | { action: 'reset' };
+
+export type UseOncePhase = 'use' | 'reset' | 'stopped';
+
 export interface AuthFileItem {
   recovery?: CredentialRecovery;
   name: string;
@@ -78,6 +83,18 @@ export interface AuthFileItem {
   runtimeOnly?: boolean | string;
   disabled?: boolean;
   useOnce?: boolean;
+  /** Target of the current use-once run or plan step, when one is set. */
+  useOnceTarget?: number;
+  /** Ordered use-once plan (use and weekly reset steps); absent for a single run. */
+  useOncePlan?: UseOncePlanStep[];
+  /** Index of the current plan step. */
+  useOnceStep?: number;
+  /** 'use' routes requests, 'reset' waits on a weekly reset, 'stopped' is done. */
+  useOncePhase?: UseOncePhase;
+  /** Codex: whether the proxy lets this credential spend the credit balance. */
+  allowCreditUsage?: boolean;
+  /** Codex: the proxy holds the credential because credits would be spent. */
+  creditGateHeld?: boolean;
   minRemaining?: number;
   routingStopped?: boolean;
   /** Claude subscription lapsed: enabled, but no requests are routed to it. */

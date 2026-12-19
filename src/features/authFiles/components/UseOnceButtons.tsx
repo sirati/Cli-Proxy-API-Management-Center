@@ -1,5 +1,6 @@
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/Button';
+import type { UseOncePhase } from '@/types';
 import styles from './AuthFileCard.module.scss';
 
 export function UseOnceButtons({
@@ -7,15 +8,21 @@ export function UseOnceButtons({
   credentialDisabled = false,
   routingStopped,
   disabled,
+  phase,
   onStart,
 }: {
   minRemaining: number;
   credentialDisabled?: boolean;
   routingStopped: boolean;
   disabled: boolean;
+  /** Plan phase; 'reset' waits on a weekly reset with routing paused. */
+  phase?: UseOncePhase;
   onStart: (target: number) => void;
 }) {
   const { t } = useTranslation();
+  if (phase === 'reset') {
+    return <span className={styles.useOnceBadge}>{t('auth_files.use_once_waiting_reset')}</span>;
+  }
   if (!routingStopped) {
     return (
       <>

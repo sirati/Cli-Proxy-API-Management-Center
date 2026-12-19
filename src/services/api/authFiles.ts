@@ -8,7 +8,12 @@ import { getConfigValue, guardConfigConnection } from './configValue';
 import { isRecord } from '@/utils/helpers';
 import { googleAccountsUrl } from './antigravityValidation';
 import type { AuthFilesResponse } from '@/types/authFile';
-import type { OAuthModelAliasEntry } from '@/types';
+import type { OAuthModelAliasEntry, UseOncePlanStep } from '@/types';
+import {
+  normalizeUseOncePhase,
+  normalizeUseOncePlan,
+  buildUseOnceRequestBody,
+} from '@/features/authFiles/useOncePlan';
 import { normalizeOAuthProviderKey } from '@/utils/providerKeys';
 import { getQuotaCacheKey } from '@/utils/quota/identity';
 import {
@@ -332,6 +337,15 @@ const normalizeAuthFileEntry = (
     ...entry,
     recovery: normalizeCredentialRecovery(entry),
     useOnce: readBooleanField(entry.use_once) === true,
+    useOnceTarget: Number.isFinite(Number(entry.use_once_target)) && entry.use_once_target !== null
+      ? Math.min(100, Math.max(0, Number(entry.use_once_target)))
+      : undefined,
+    useOncePlan: normalizeUseOncePlan(entry.use_once_plan),
+    useOnceStep: Number.isSafeInteger(entry.use_once_step) ? Number(entry.use_once_step) : undefined,
+    useOncePhase: normalizeUseOncePhase(entry.use_once_phase),
+    allowCreditUsage:
+      typeof entry.allow_credit_usage === 'boolean' ? entry.allow_credit_usage : undefined,
+    creditGateHeld: entry.credit_gate_held === true,
     minRemaining: Number.isFinite(Number(entry.min_remaining))
       ? Math.min(100, Math.max(0, Number(entry.min_remaining)))
       : 0,
@@ -639,12 +653,28 @@ export const authFilesApi = {
       )
     ),
 
-  startUseOnce: (name: string, target?: number, authIndex?: string) =>
+  startUseOnce: (
+    name: string,
+    target?: number,
+    authIndex?: string,
+    plan?: readonly UseOncePlanStep[]
+  ) =>
     apiClient.post<AuthFileStatusResponse>('/credentials/use-once', {
       name,
-      ...(target !== undefined ? { target } : {}),
+      ...(plan ? buildUseOnceRequestBody(plan) : target !== undefined ? { target } : {}),
       ...(authIndex ? { auth_index: authIndex } : {}),
     }),
+
+  cancelUseOnce: (name: string, authIndex?: string) =>
+    apiClient.delete<{ status: string }>('/credentials/use-once', {
+      data: { name, ...(authIndex ? { auth_index: authIndex } : {}) },
+    }),
+
+  setCreditUsage: (name: string, allow: boolean, authIndex?: string) =>
+    apiClient.put<{ status: string; allow_credit_usage: boolean; credit_gate_held: boolean }>(
+      '/credentials/credit-usage',
+      { name, allow, ...(authIndex ? { auth_index: authIndex } : {}) }
+    ),
 
   setStatus: (name: string, disabled: boolean, authIndex?: string) =>
     apiClient.patch<AuthFileStatusResponse>('/credentials/status', {

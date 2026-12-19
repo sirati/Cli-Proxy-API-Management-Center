@@ -22,6 +22,7 @@ import {
 } from '@/features/quota/providers';
 import { useAntigravityQuotaFeed } from '@/features/quota/providers/antigravity/useAntigravityQuotaFeed';
 import { hasClaudeUsageData } from '@/features/quota/providers/claude/data';
+import { CodexCreditGateChip } from '@/features/quota/providers/codex/CodexCreditGateChip';
 import styles from './AuthFileQuota.module.scss';
 
 /** Bind the auth-file host's compact styles to the quota rendering contract. */
@@ -177,7 +178,15 @@ export function AuthFileQuotaSection(props: AuthFileQuotaSectionProps) {
           <QuotaErrorMessage quota={quota} i18nPrefix={adapter.i18nPrefix} />
         </div>
       ) : quota && !retainedClaudeUsage ? (
-        <adapter.Body quota={quota} classes={compactQuotaClasses} />
+        <adapter.Body
+          quota={quota}
+          classes={compactQuotaClasses}
+          creditItems={
+            quotaType === 'codex' ? (
+              <CodexCreditGateChip file={file} classes={compactQuotaClasses} />
+            ) : undefined
+          }
+        />
       ) : !retainedClaudeUsage ? (
         <div className={styles.quotaMessage}>{t(`${adapter.i18nPrefix}.idle`)}</div>
       ) : null}
