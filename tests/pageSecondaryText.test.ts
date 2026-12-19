@@ -81,6 +81,7 @@ describe('system page', () => {
     const html = renderPage(SystemPage);
     expect(infoTipNames(html)).toEqual([
       `More information about ${i18n.t('system_info.models_title')}`,
+      `More information about ${i18n.t('system_info.harness_title')}`,
     ]);
     expect(html).toContain(`hidden="">${i18n.t('system_info.models_desc')}</span>`);
     // No native titles on the two model buttons: the catalog hint moved into a Tooltip.
