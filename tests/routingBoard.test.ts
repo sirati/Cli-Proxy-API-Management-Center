@@ -92,11 +92,31 @@ describe('routing board reading', () => {
   test('reads settings with CPA defaults for absent values', () => {
     expect(readRoutingSettings(RAW)).toEqual({
       strategy: 'weighted-round-robin',
+      claudeWeeklyResetFirst: false,
       sessionAffinity: true,
+      sessionAffinityTTL: '1h',
+      sessionAffinitySubagents: true,
+      sessionAffinityRebindOn: 'any',
       requestRetry: 3,
       maxRetryCredentials: 0,
     });
     expect(readRoutingSettings({ routing: { strategy: 'bogus' } }).strategy).toBe('round-robin');
+    expect(
+      readRoutingSettings({
+        routing: {
+          'claude-weekly-reset-first': true,
+          'session-affinity': true,
+          'session-affinity-ttl': '30m',
+          'session-affinity-subagents': false,
+          'session-affinity-rebind-on': 'quota',
+        },
+      })
+    ).toMatchObject({
+      claudeWeeklyResetFirst: true,
+      sessionAffinityTTL: '30m',
+      sessionAffinitySubagents: false,
+      sessionAffinityRebindOn: 'quota',
+    });
   });
 
   test('expands groups with key overrides, compat providers and credentials', () => {
@@ -312,10 +332,24 @@ describe('writing a plan', () => {
   test('a settings-only plan touches no provider list', () => {
     const current = board();
     const draft = draftFromBoard(current);
-    draft.settings = { ...draft.settings, requestRetry: 1, maxRetryCredentials: 2 };
+    draft.settings = {
+      ...draft.settings,
+      claudeWeeklyResetFirst: true,
+      sessionAffinityRebindOn: 'quota',
+      sessionAffinitySubagents: false,
+      sessionAffinityTTL: '45m',
+      requestRetry: 1,
+      maxRetryCredentials: 2,
+    };
     const patch = buildRoutingConfigPatch(RAW, current, buildRoutingPlan(current, draft));
     expect(patch).toEqual({
-      routing: { retry: { 'request-retry': 1, 'max-retry-credentials': 2 } },
+      routing: {
+        'claude-weekly-reset-first': true,
+        'session-affinity-rebind-on': 'quota',
+        'session-affinity-subagents': false,
+        'session-affinity-ttl': '45m',
+        retry: { 'request-retry': 1, 'max-retry-credentials': 2 },
+      },
     });
   });
 });
@@ -435,5 +469,120 @@ describe('route preview', () => {
     const preview = resolveRoute(current, draft, catalog, null, 0);
     expect(preview.tiers[0].state).toBe('active');
     expect(preview.tiers[0].members[0].share).toBeNull();
+  });
+
+  test('weekly + 5h scheduler suppresses flat round-robin shares and reflects live model_route', () => {
+    const current = buildRoutingBoard(
+      { routing: { strategy: 'round-robin', 'claude-weekly-reset-first': true } },
+      [
+        { name: 'soon.json', type: 'antigravity', email: 'soon@example.com', authIndex: 'idx-soon', priority: 0 },
+        { name: 'late.json', type: 'antigravity', email: 'late@example.com', authIndex: 'idx-late', priority: 0 },
+      ]
+    );
+    const draft = draftFromBoard(current);
+    const fallbackPreview = resolveRoute(current, draft, { channels: {}, credentials: {} }, null, 0);
+    expect(fallbackPreview.tiers[0].members.map((m) => m.share)).toEqual([null, null]);
+
+    const livePreview = resolveRoute(
+      current,
+      draft,
+      { channels: {}, credentials: {} },
+      'gemini-4-neon',
+      1_000,
+      {
+        observed_at: '2026-12-26T18:00:00Z',
+        policy: {
+          strategy: 'round-robin',
+          claude_weekly_reset_first: true,
+          weekly_cohort_max_spread_hours: 12,
+          session_affinity: true,
+          session_affinity_subagents: true,
+          outage_hold_enabled: true,
+          request_retry: 0,
+          max_retry_credentials: 0,
+          agy_usage_polling: true,
+        },
+        session_affinity: { total_active: 3, by_auth_index: {} },
+        outage_backoffs: [],
+        credentials_by_index: {
+          'idx-soon': {
+            auth_id: 'soon.json',
+            auth_index: 'idx-soon',
+            auth_name: 'soon@example.com',
+            provider: 'antigravity',
+            active_sessions: 1,
+          },
+          'idx-late': {
+            auth_id: 'late.json',
+            auth_index: 'idx-late',
+            auth_name: 'late@example.com',
+            provider: 'antigravity',
+            active_sessions: 2,
+          },
+        },
+        pools: [],
+        model_route: {
+          id: 'model:gemini-4-neon',
+          provider: 'antigravity',
+          bucket: 'gemini',
+          label: 'gemini-4-neon',
+          model: 'gemini-4-neon',
+          scheduler_mode: 'weekly_5h_paced',
+          fallback_strategy: 'round-robin',
+          active_priority: 0,
+          next_auth_id: 'soon.json',
+          next_auth_index: 'idx-soon',
+          next_auth_name: 'soon@example.com',
+          total_active_sessions: 3,
+          members: [
+            {
+              auth_id: 'soon.json',
+              auth_index: 'idx-soon',
+              auth_name: 'soon@example.com',
+              provider: 'antigravity',
+              priority: 0,
+              weight: 1,
+              state: 'next',
+              rank: 1,
+              active_sessions: 1,
+              quota: {
+                bucket: 'gemini',
+                weekly_running: true,
+                in_weekly_cohort: true,
+                has_five_hour: true,
+                five_hour_running: true,
+                score: 0.94,
+              },
+            },
+            {
+              auth_id: 'late.json',
+              auth_index: 'idx-late',
+              auth_name: 'late@example.com',
+              provider: 'antigravity',
+              priority: 0,
+              weight: 1,
+              state: 'deferred_cohort',
+              active_sessions: 2,
+              quota: {
+                bucket: 'gemini',
+                weekly_running: true,
+                weekly_delta_hours: 18,
+                in_weekly_cohort: false,
+                has_five_hour: true,
+                five_hour_running: false,
+              },
+            },
+          ],
+        },
+      },
+      true
+    );
+    expect(livePreview.isLive).toBe(true);
+    expect(livePreview.tiers[0].schedulerMode).toBe('weekly_5h_paced');
+    expect(livePreview.tiers[0].nextAuthName).toBe('soon@example.com');
+    const byKey = new Map(livePreview.tiers[0].members.map((m) => [m.key, m]));
+    expect(byKey.get('cred:soon.json')?.state).toBe('next');
+    expect(byKey.get('cred:soon.json')?.share).toBeNull();
+    expect(byKey.get('cred:late.json')?.state).toBe('deferred_cohort');
   });
 });

@@ -12,9 +12,11 @@ import {
   moveMember,
   resolveRoute,
 } from '../src/features/routing/logic';
+import { LiveRoutingPools } from '../src/features/routing/components/LiveRoutingPools';
 import { TierLadder } from '../src/features/routing/components/TierLadder';
 import { PolicyPanel } from '../src/features/routing/components/PolicyPanel';
 import type { AuthFileItem } from '../src/types/authFile';
+import type { LiveRoutingSnapshot } from '../src/types/routing';
 
 const RAW = {
   routing: { strategy: 'round-robin' },
@@ -134,7 +136,11 @@ describe('routing board rendering', () => {
       createElement(PolicyPanel, {
         settings: {
           strategy: 'weighted-round-robin',
+          claudeWeeklyResetFirst: false,
           sessionAffinity: false,
+          sessionAffinityTTL: '1h',
+          sessionAffinitySubagents: true,
+          sessionAffinityRebindOn: 'any',
           requestRetry: 3,
           maxRetryCredentials: 0,
         },
@@ -152,7 +158,11 @@ describe('routing board rendering', () => {
       createElement(PolicyPanel, {
         settings: {
           strategy: 'round-robin',
+          claudeWeeklyResetFirst: false,
           sessionAffinity: true,
+          sessionAffinityTTL: '1h',
+          sessionAffinitySubagents: true,
+          sessionAffinityRebindOn: 'quota',
           requestRetry: 1,
           maxRetryCredentials: 0,
         },
@@ -164,23 +174,35 @@ describe('routing board rendering', () => {
       tag.match(new RegExp(`\\b${name}="([^"]*)"`))?.[1] ?? '';
     expect(tips.map((tip) => attr(tip, 'aria-label'))).toEqual([
       'More information about Gateway policy',
+      'More information about Weekly + 5h quota scheduler',
       'More information about Within a tier',
       'More information about Session affinity',
+      'More information about Rebind on failure',
+      'More information about Subagents inherit',
+      'More information about Binding TTL',
       'More information about Retry rounds',
       'More information about Credentials per round',
     ]);
 
     // The strategy tip compares all three strategies, not just the selected one.
-    const strategyTip = html.slice(html.indexOf(tips[1]), html.indexOf(tips[2]));
+    const strategyTip = html.slice(html.indexOf(tips[2]), html.indexOf(tips[3]));
     for (const key of ['round_robin', 'weighted_round_robin', 'fill_first']) {
       expect(strategyTip).toContain(i18n.t(`routing.strategy_${key}_desc`));
     }
 
     // Every explanation lives only in a hidden copy, never as a visible line.
-    for (const key of ['affinity_desc', 'request_retry_desc', 'max_retry_credentials_desc']) {
+    for (const key of [
+      'weekly_scheduler_desc',
+      'affinity_desc',
+      'affinity_rebind_desc',
+      'affinity_subagents_desc',
+      'affinity_ttl_desc',
+      'request_retry_desc',
+      'max_retry_credentials_desc',
+    ]) {
       const text = i18n.t(`routing.${key}`);
       expect(html.split(text).length - 1).toBe(1);
-      expect(html).toMatch(new RegExp(`<span id="[^"]+" hidden="">${text}</span>`));
+      expect(html).toMatch(new RegExp(`<span id="[^"]+" hidden="">${text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}</span>`));
     }
 
     // Number inputs: named by a real <label for>, described by their explanation.
@@ -197,9 +219,116 @@ describe('routing board rendering', () => {
       expect(html).toContain(`<span id="${descId}" hidden="">${i18n.t(`routing.${desc}`)}</span>`);
     }
     // The affinity switch is described by the same hidden copy its InfoTip uses.
-    const affinityTip = tips[2];
-    const affinitySwitch = html.match(/<input type="checkbox"[^>]*>/)?.[0] ?? '';
-    expect(attr(affinitySwitch, 'aria-describedby')).toBe(attr(affinityTip, 'aria-describedby'));
+    const affinityTip = tips[3];
+    const switches = html.match(/<input type="checkbox"[^>]*>/g) ?? [];
+    expect(attr(switches[1] ?? '', 'aria-describedby')).toBe(attr(affinityTip, 'aria-describedby'));
+  });
+
+  test('renders live routing pools with exact next pick, cohort cutoff, burn pacing, and sticky counts', async () => {
+    await i18n.changeLanguage('en');
+    const snapshot: LiveRoutingSnapshot = {
+      observed_at: '2026-12-26T18:00:00Z',
+      policy: {
+        strategy: 'round-robin',
+        claude_weekly_reset_first: true,
+        weekly_cohort_max_spread_hours: 12,
+        session_affinity: true,
+        session_affinity_ttl: '1h',
+        session_affinity_subagents: true,
+        session_affinity_rebind_on: 'any',
+        outage_hold_enabled: true,
+        request_retry: 3,
+        max_retry_credentials: 0,
+        agy_usage_polling: true,
+      },
+      session_affinity: { total_active: 5, by_auth_index: {} },
+      outage_backoffs: [],
+      credentials_by_index: {},
+      pools: [
+        {
+          id: 'antigravity:gemini',
+          provider: 'antigravity',
+          bucket: 'gemini',
+          label: 'Antigravity · Gemini',
+          sample_model: 'gemini-4-neon',
+          scheduler_mode: 'weekly_5h_paced',
+          fallback_strategy: 'round-robin',
+          active_priority: 0,
+          min_weekly_reset_at: '2026-12-27T06:00:00Z',
+          cohort_cutoff_at: '2026-12-27T18:00:00Z',
+          next_auth_id: 'agy-a.json',
+          next_auth_index: 'idx-a',
+          next_auth_name: 'a@example.com',
+          total_active_sessions: 5,
+          members: [
+            {
+              auth_id: 'agy-a.json',
+              auth_index: 'idx-a',
+              auth_name: 'a@example.com',
+              provider: 'antigravity',
+              priority: 0,
+              weight: 1,
+              state: 'next',
+              rank: 1,
+              active_sessions: 2,
+              quota: {
+                bucket: 'gemini',
+                weekly_running: true,
+                weekly_reset_at: '2026-12-27T06:00:00Z',
+                weekly_remaining: 0.45,
+                in_weekly_cohort: true,
+                has_five_hour: true,
+                five_hour_running: true,
+                five_hour_reset_at: '2026-12-26T21:00:00Z',
+                five_hour_remaining: 0.65,
+                burn_rate_per_hour: 0.14,
+                target_rate_per_hour: 0.22,
+                pacing_rho: 0.64,
+                u_deadline: 1.0,
+                m_5h: 0.94,
+                score: 0.94,
+              },
+            },
+            {
+              auth_id: 'agy-b.json',
+              auth_index: 'idx-b',
+              auth_name: 'b@example.com',
+              provider: 'antigravity',
+              priority: 0,
+              weight: 1,
+              state: 'deferred_cohort',
+              active_sessions: 3,
+              quota: {
+                bucket: 'gemini',
+                weekly_running: true,
+                weekly_reset_at: '2026-12-28T06:00:00Z',
+                weekly_remaining: 0.9,
+                weekly_delta_hours: 24,
+                in_weekly_cohort: false,
+                has_five_hour: true,
+                five_hour_running: false,
+                unstarted_five_hour: true,
+              },
+            },
+          ],
+        },
+      ],
+    };
+    const html = renderToStaticMarkup(
+      createElement(LiveRoutingPools, {
+        snapshot,
+        nowMs: Date.parse('2026-12-26T18:00:01Z'),
+        selectedModel: null,
+        onSelectModel: () => {},
+      })
+    );
+    expect(html).toContain('Antigravity · Gemini');
+    expect(html).toContain('#1 Next');
+    expect(html).toContain('Outside 12h (+24.0h)');
+    expect(html).toContain('ρ 0.64');
+    expect(html).toContain('0.94');
+    expect(html).toContain('3 sticky');
+    expect(html).toContain('Preview gemini-4-neon');
   });
 
   test('the preview caveat is an InfoTip on the entry label, not a footnote', async () => {
@@ -229,9 +358,14 @@ describe('routing board rendering', () => {
     const page = readFileSync('src/features/routing/RoutingPage.module.scss', 'utf8');
     const card = readFileSync('src/features/routing/components/MemberCard.module.scss', 'utf8');
     const bar = readFileSync('src/features/routing/components/RoutingSaveBar.module.scss', 'utf8');
+    const livePools = readFileSync(
+      'src/features/routing/components/LiveRoutingPools.module.scss',
+      'utf8'
+    );
     expect(page).toContain('@media (prefers-reduced-motion: reduce)');
     expect(card).toContain('@media (prefers-reduced-motion: reduce)');
     expect(bar).toContain('@media (prefers-reduced-motion: reduce)');
+    expect(livePools).toContain('@media (prefers-reduced-motion: reduce)');
     expect(readFileSync('src/router/MainRoutes.tsx', 'utf8')).toContain(
       "{ path: '/routing', element: <RoutingPage /> }"
     );

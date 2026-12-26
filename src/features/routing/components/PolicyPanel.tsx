@@ -3,7 +3,13 @@ import { useTranslation } from 'react-i18next';
 import { ToggleSwitch } from '@/components/ui/ToggleSwitch';
 import { FieldLabel } from '@/components/ui/FieldLabel';
 import { InfoTip } from '@/components/ui/Tooltip';
-import { ROUTING_STRATEGIES, type RoutingSettings, type RoutingStrategy } from '@/types/routing';
+import {
+  ROUTING_STRATEGIES,
+  SESSION_AFFINITY_REBIND_OPTIONS,
+  type LiveRoutingPolicy,
+  type RoutingSettings,
+  type RoutingStrategy,
+} from '@/types/routing';
 import styles from '../RoutingPage.module.scss';
 
 const strategyKey = (strategy: RoutingStrategy) => strategy.replace(/-/g, '_');
@@ -13,6 +19,7 @@ const CREDENTIALS_MAX = 1000;
 
 export interface PolicyPanelProps {
   settings: RoutingSettings;
+  livePolicy?: LiveRoutingPolicy | null;
   disabled?: boolean;
   onChange: (next: RoutingSettings) => void;
 }
@@ -41,7 +48,12 @@ function StrategyMark({ strategy }: { strategy: RoutingStrategy }) {
   );
 }
 
-export function PolicyPanel({ settings, disabled = false, onChange }: PolicyPanelProps) {
+export function PolicyPanel({
+  settings,
+  livePolicy = null,
+  disabled = false,
+  onChange,
+}: PolicyPanelProps) {
   const { t } = useTranslation();
   const id = useId();
   const optionRefs = useRef<Array<HTMLButtonElement | null>>([]);
@@ -71,6 +83,10 @@ export function PolicyPanel({ settings, disabled = false, onChange }: PolicyPane
     return Math.min(max, Math.max(0, parsed));
   };
 
+  const starterEntries = livePolicy?.weekly_starters
+    ? Object.entries(livePolicy.weekly_starters)
+    : [];
+
   return (
     <aside
       className={styles.policy}
@@ -85,14 +101,38 @@ export function PolicyPanel({ settings, disabled = false, onChange }: PolicyPane
         <InfoTip content={t('routing.policy_subtitle')} label={t('routing.policy_title')} />
       </div>
 
+      <section className={styles.policyRow}>
+        <FieldLabel
+          id={`${id}-weekly`}
+          label={t('routing.weekly_scheduler_label')}
+          hint={t('routing.weekly_scheduler_desc')}
+          hintId={`${id}-weekly-desc`}
+          className={styles.policyRowText}
+          labelClassName={styles.policyRowLabel}
+        />
+        <ToggleSwitch
+          checked={settings.claudeWeeklyResetFirst}
+          disabled={disabled}
+          onChange={(claudeWeeklyResetFirst) => update({ claudeWeeklyResetFirst })}
+          ariaLabel={t('routing.weekly_scheduler_label')}
+          ariaDescribedBy={`${id}-weekly-desc`}
+        />
+      </section>
+
       <section className={styles.policySection}>
         <div className={styles.policyLabelRow}>
           <h3 id={`${id}-strategy`} className={styles.policyLabel}>
-            {t('routing.strategy_label')}
+            {settings.claudeWeeklyResetFirst
+              ? t('routing.strategy_fallback_label')
+              : t('routing.strategy_label')}
           </h3>
           {/* Every strategy explained at once, so they can be compared before choosing. */}
           <InfoTip
-            label={t('routing.strategy_label')}
+            label={
+              settings.claudeWeeklyResetFirst
+                ? t('routing.strategy_fallback_label')
+                : t('routing.strategy_label')
+            }
             content={
               <span className={styles.strategyTips}>
                 {ROUTING_STRATEGIES.map((strategy) => (
@@ -135,23 +175,111 @@ export function PolicyPanel({ settings, disabled = false, onChange }: PolicyPane
         </div>
       </section>
 
-      <section className={styles.policyRow}>
-        {/* The hidden hint copy describes both the switch and the InfoTip. */}
-        <FieldLabel
-          id={`${id}-affinity`}
-          label={t('routing.affinity_label')}
-          hint={t('routing.affinity_desc')}
-          hintId={`${id}-affinity-desc`}
-          className={styles.policyRowText}
-          labelClassName={styles.policyRowLabel}
-        />
-        <ToggleSwitch
-          checked={settings.sessionAffinity}
-          disabled={disabled}
-          onChange={(sessionAffinity) => update({ sessionAffinity })}
-          ariaLabel={t('routing.affinity_label')}
-          ariaDescribedBy={`${id}-affinity-desc`}
-        />
+      <section className={styles.policySection}>
+        <div className={styles.policyRowInline}>
+          {/* The hidden hint copy describes both the switch and the InfoTip. */}
+          <FieldLabel
+            id={`${id}-affinity`}
+            label={t('routing.affinity_label')}
+            hint={t('routing.affinity_desc')}
+            hintId={`${id}-affinity-desc`}
+            className={styles.policyRowText}
+            labelClassName={styles.policyRowLabel}
+          />
+          <ToggleSwitch
+            checked={settings.sessionAffinity}
+            disabled={disabled}
+            onChange={(sessionAffinity) => update({ sessionAffinity })}
+            ariaLabel={t('routing.affinity_label')}
+            ariaDescribedBy={`${id}-affinity-desc`}
+          />
+        </div>
+
+        {settings.sessionAffinity ? (
+          <div className={styles.affinityDetails}>
+            <div className={styles.subField}>
+              <FieldLabel
+                id={`${id}-rebind`}
+                label={t('routing.affinity_rebind_label')}
+                hint={t('routing.affinity_rebind_desc')}
+                hintId={`${id}-rebind-desc`}
+                className={styles.policyRowText}
+                labelClassName={styles.subFieldLabel}
+              />
+              <div
+                role="radiogroup"
+                aria-labelledby={`${id}-rebind`}
+                aria-describedby={`${id}-rebind-desc`}
+                className={styles.segmentedRow}
+              >
+                {SESSION_AFFINITY_REBIND_OPTIONS.map((option) => {
+                  const active = settings.sessionAffinityRebindOn === option;
+                  return (
+                    <button
+                      key={option}
+                      type="button"
+                      role="radio"
+                      aria-checked={active}
+                      disabled={disabled}
+                      className={active ? styles.segmentActive : styles.segment}
+                      onClick={() => update({ sessionAffinityRebindOn: option })}
+                    >
+                      {t(`routing.rebind_${option}`)}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            <div className={styles.policyRowInline}>
+              <FieldLabel
+                id={`${id}-subagents`}
+                label={t('routing.affinity_subagents_label')}
+                hint={t('routing.affinity_subagents_desc')}
+                hintId={`${id}-subagents-desc`}
+                className={styles.policyRowText}
+                labelClassName={styles.subFieldLabel}
+              />
+              <ToggleSwitch
+                checked={settings.sessionAffinitySubagents}
+                disabled={disabled}
+                onChange={(sessionAffinitySubagents) => update({ sessionAffinitySubagents })}
+                ariaLabel={t('routing.affinity_subagents_label')}
+                ariaDescribedBy={`${id}-subagents-desc`}
+              />
+            </div>
+
+            <div className={styles.ttlField}>
+              <FieldLabel
+                htmlFor={`${id}-ttl`}
+                label={t('routing.affinity_ttl_label')}
+                hint={t('routing.affinity_ttl_desc')}
+                hintId={`${id}-ttl-desc`}
+                className={styles.policyRowText}
+                labelClassName={styles.subFieldLabel}
+              />
+              <input
+                id={`${id}-ttl`}
+                aria-describedby={`${id}-ttl-desc`}
+                type="text"
+                value={settings.sessionAffinityTTL}
+                disabled={disabled}
+                placeholder="1h"
+                onChange={(event) => update({ sessionAffinityTTL: event.target.value })}
+              />
+            </div>
+
+            {livePolicy?.session_affinity_rebind_on_models &&
+            livePolicy.session_affinity_rebind_on_models.length > 0 ? (
+              <div className={styles.runtimeListRow}>
+                <span className={styles.runtimeKey}>{t('routing.affinity_rebind_models')}</span>
+                <span className={styles.runtimeVal}>
+                  {livePolicy.session_affinity_rebind_on_models.join(', ')}
+                </span>
+              </div>
+            ) : null}
+          </div>
+        ) : null}
       </section>
 
       <section className={styles.policySection}>
@@ -203,6 +331,48 @@ export function PolicyPanel({ settings, disabled = false, onChange }: PolicyPane
           />
         </div>
       </section>
+
+      {livePolicy ? (
+        <section className={styles.policySection}>
+          <h3 className={styles.policyLabel}>{t('routing.runtime_guards_label')}</h3>
+          <div className={styles.runtimeList}>
+            <div className={styles.runtimeListRow}>
+              <span className={styles.runtimeKey}>{t('routing.outage_hold_label')}</span>
+              <span className={styles.runtimeVal}>
+                {livePolicy.outage_hold_enabled
+                  ? t('routing.outage_hold_on', {
+                      backoff: livePolicy.outage_hold_max_backoff || '5m',
+                    })
+                  : t('routing.value_off')}
+              </span>
+            </div>
+            {livePolicy.outage_hold_enabled &&
+            livePolicy.outage_hold_disabled_providers &&
+            livePolicy.outage_hold_disabled_providers.length > 0 ? (
+              <div className={styles.runtimeListRow}>
+                <span className={styles.runtimeKey}>{t('routing.outage_hold_bypass')}</span>
+                <span className={styles.runtimeVal}>
+                  {livePolicy.outage_hold_disabled_providers.join(', ')}
+                </span>
+              </div>
+            ) : null}
+            <div className={styles.runtimeListRow}>
+              <span className={styles.runtimeKey}>{t('routing.agy_usage_polling_label')}</span>
+              <span className={styles.runtimeVal}>
+                {t(livePolicy.agy_usage_polling ? 'routing.value_on' : 'routing.value_off')}
+              </span>
+            </div>
+            {starterEntries.length > 0 ? (
+              <div className={styles.runtimeListRow}>
+                <span className={styles.runtimeKey}>{t('routing.weekly_starters_label')}</span>
+                <span className={styles.runtimeVal}>
+                  {starterEntries.map(([k, v]) => `${k}: ${v}`).join(', ')}
+                </span>
+              </div>
+            ) : null}
+          </div>
+        </section>
+      ) : null}
     </aside>
   );
 }

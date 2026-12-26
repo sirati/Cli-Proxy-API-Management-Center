@@ -14,12 +14,14 @@ import type { AuthFileItem } from '@/types/authFile';
 import {
   ROUTING_COMPAT_FAMILY,
   ROUTING_KEY_FAMILIES,
+  type LiveRoutingSnapshot,
   type RoutingBoard,
   type RoutingKeyFamily,
   type RoutingMember,
   type RoutingPlan,
   type RoutingSettings,
   type RoutingStrategy,
+  type SessionAffinityRebindOn,
 } from '@/types/routing';
 import { maskApiKey } from '@/utils/format';
 import { isRecord } from '@/utils/helpers';
@@ -103,11 +105,25 @@ export function normalizeRoutingStrategy(value: unknown): RoutingStrategy {
   return 'round-robin';
 }
 
+export function normalizeSessionAffinityRebindOn(value: unknown): SessionAffinityRebindOn {
+  const text = readText(value).toLowerCase();
+  if (text === 'quota' || text === 'never') return text;
+  return 'any';
+}
+
 export function readRoutingSettings(raw: unknown): RoutingSettings {
   const routing = readPath(raw, ['routing']);
+  const subagents = readPath(routing, ['session-affinity-subagents']);
+  const ttl = readText(readPath(routing, ['session-affinity-ttl']));
   return {
     strategy: normalizeRoutingStrategy(readPath(routing, ['strategy'])),
+    claudeWeeklyResetFirst: readPath(routing, ['claude-weekly-reset-first']) === true,
     sessionAffinity: readPath(routing, ['session-affinity']) === true,
+    sessionAffinityTTL: ttl || '1h',
+    sessionAffinitySubagents: subagents === undefined ? true : subagents !== false,
+    sessionAffinityRebindOn: normalizeSessionAffinityRebindOn(
+      readPath(routing, ['session-affinity-rebind-on'])
+    ),
     requestRetry: Math.max(0, readInteger(readPath(routing, ['retry', 'request-retry'])) ?? 0),
     maxRetryCredentials: Math.max(
       0,
@@ -164,12 +180,15 @@ function keyMembers(raw: unknown, family: RoutingKeyFamily): RoutingMember[] {
       const groupName = readText(group.name);
       const host = readHost(group['base-url']);
       const masked = maskApiKey(apiKey);
+      const authIndex = readText(key.auth_index) || readText(key['auth-index']) || null;
       members.push({
         key: `key:${family}:${groupIndex}:${keyIndex}`,
         kind: 'apiKey',
         family,
         name: groupName || host || family,
         detail: [host && host !== groupName ? host : '', masked].filter(Boolean).join(' · '),
+        authIndex,
+        authIndexes: authIndex ? [authIndex] : [],
         priority: readInteger(effective.priority) ?? 0,
         weights: [{ index: 0, weight: readInteger(key.weight), label: masked }],
         keyCount: 1,
@@ -203,12 +222,18 @@ function compatMembers(raw: unknown): RoutingMember[] {
     const keys = Array.isArray(group.keys) ? group.keys.filter(isRecord) : [];
     const name = readText(group.name);
     const models = readModelIds(group.models);
+    const compatAuthIndexes = [
+      readText(group.auth_index) || readText(group['auth-index']),
+      ...keys.map((key) => readText(key.auth_index) || readText(key['auth-index'])),
+    ].filter(Boolean);
     members.push({
       key: `compat:${groupIndex}`,
       kind: 'compat',
       family: ROUTING_COMPAT_FAMILY,
       name: name || `#${groupIndex + 1}`,
       detail: readHost(group['base-url']),
+      authIndex: compatAuthIndexes[0] ?? null,
+      authIndexes: compatAuthIndexes,
       priority: readInteger(group.priority) ?? 0,
       weights: keys.map((key, index) => ({
         index,
@@ -251,12 +276,18 @@ function credentialMember(file: AuthFileItem): RoutingMember | null {
   // Never show account fields: API-key credentials may expose the key through them.
   const base = stripJsonExtension(name);
   const primary = readText(file.email) || readText(file.projectId) || base;
+  const authIndex =
+    file.authIndex !== undefined && file.authIndex !== null && String(file.authIndex).trim()
+      ? String(file.authIndex).trim()
+      : null;
   return {
     key: `cred:${name}`,
     kind: 'credential',
     family: readText(file.type) || readText(file.provider) || 'unknown',
     name: primary,
     detail: primary.toLowerCase() === base.toLowerCase() ? '' : base,
+    authIndex,
+    authIndexes: authIndex ? [authIndex] : [],
     priority: readInteger(file.priority) ?? 0,
     weights: [{ index: 0, weight: readInteger(file.weight), label: primary }],
     keyCount: 1,
@@ -336,8 +367,21 @@ export function buildRoutingConfigPatch(
   const routing: Record<string, unknown> = {};
   const retry: Record<string, unknown> = {};
   if (plan.settings.strategy !== undefined) routing.strategy = plan.settings.strategy;
+  if (plan.settings.claudeWeeklyResetFirst !== undefined) {
+    routing['claude-weekly-reset-first'] = plan.settings.claudeWeeklyResetFirst;
+  }
   if (plan.settings.sessionAffinity !== undefined) {
     routing['session-affinity'] = plan.settings.sessionAffinity;
+  }
+  if (plan.settings.sessionAffinityTTL !== undefined) {
+    const trimmedTTL = plan.settings.sessionAffinityTTL.trim();
+    if (trimmedTTL) routing['session-affinity-ttl'] = trimmedTTL;
+  }
+  if (plan.settings.sessionAffinitySubagents !== undefined) {
+    routing['session-affinity-subagents'] = plan.settings.sessionAffinitySubagents;
+  }
+  if (plan.settings.sessionAffinityRebindOn !== undefined) {
+    routing['session-affinity-rebind-on'] = plan.settings.sessionAffinityRebindOn;
   }
   if (plan.settings.requestRetry !== undefined) retry['request-retry'] = plan.settings.requestRetry;
   if (plan.settings.maxRetryCredentials !== undefined) {
@@ -465,6 +509,35 @@ async function forEachWithConcurrency<T>(
 export const routingApi = {
   /** The stored v8 configuration document, unnormalized. */
   getRawConfig: () => apiClient.get<unknown>('/config'),
+
+  /** Live runtime scheduling snapshot from GET /v8/management/routing/live. */
+  async getLiveRouting(model?: string | null): Promise<LiveRoutingSnapshot | null> {
+    const trimmed = typeof model === 'string' ? model.trim() : '';
+    try {
+      return await apiClient.get<LiveRoutingSnapshot>(
+        '/routing/live',
+        trimmed ? { params: { model: trimmed } } : undefined
+      );
+    } catch (error) {
+      const status =
+        typeof error === 'object' && error !== null && 'status' in error
+          ? Number((error as { status?: unknown }).status)
+          : undefined;
+      if (status === 404 || status === 405) return null;
+      throw error;
+    }
+  },
+
+  /** Releases one session or every sticky session bound to a credential. */
+  releaseSessionAffinity(params: { sessionId?: string; authIndex?: string; name?: string }) {
+    const query: Record<string, string> = {};
+    if (params.sessionId) query.session_id = params.sessionId;
+    if (params.authIndex) query.auth_index = params.authIndex;
+    if (params.name) query.name = params.name;
+    return apiClient.delete<Record<string, unknown>>('/routing/session-affinity', {
+      params: query,
+    });
+  },
 
   /** The credentials the board shows next to the stored configuration. */
   async listCredentials(): Promise<AuthFileItem[]> {

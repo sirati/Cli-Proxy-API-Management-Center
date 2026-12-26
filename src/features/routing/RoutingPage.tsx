@@ -1,5 +1,5 @@
 /**
- * Routing board: CPA's priority tiers as one arrangement.
+ * Routing board: live scheduling telemetry and CPA's priority tiers as one arrangement.
  *
  * Every move, weight and setting is a local draft until it is saved as one plan. Saving writes
  * credentials one by one, then the configuration once, and always reloads the board afterwards
@@ -24,6 +24,7 @@ import {
 import { useAuthStore, useConfigStore, useNotificationStore, useThemeStore } from '@/stores';
 import type { ResolvedTheme } from '@/types';
 import type {
+  LiveRoutingSnapshot,
   RoutingBoard,
   RoutingDraft,
   RoutingDropTarget,
@@ -46,6 +47,7 @@ import {
   stepMember,
 } from './logic';
 import { ChangeReviewDialog } from './components/ChangeReviewDialog';
+import { LiveRoutingPools } from './components/LiveRoutingPools';
 import { PolicyPanel } from './components/PolicyPanel';
 import { RoutingSaveBar } from './components/RoutingSaveBar';
 import { usePageTransitionLayer } from '@/components/common/PageTransitionLayer';
@@ -53,8 +55,9 @@ import { TierLadder } from './components/TierLadder';
 import { WeightDialog } from './components/WeightDialog';
 import styles from './RoutingPage.module.scss';
 
-// Cooldown chips count down coarsely; one shared timer for the whole board.
+// Cooldown and reset chips count down coarsely; one shared timer for the whole board.
 const cooldownClock = createSharedClock({ intervalMs: 5_000 });
+const LIVE_POLL_INTERVAL_MS = 10_000;
 
 const EMPTY_CATALOG: RoutingModelCatalog = { channels: {}, credentials: {} };
 
@@ -83,6 +86,7 @@ export function RoutingPage() {
 
   const [board, setBoard] = useState<RoutingBoard | null>(null);
   const [draft, setDraft] = useState<RoutingDraft | null>(null);
+  const [liveSnapshot, setLiveSnapshot] = useState<LiveRoutingSnapshot | null>(null);
   const [catalog, setCatalog] = useState<RoutingModelCatalog>(EMPTY_CATALOG);
   const [modelProgress, setModelProgress] = useState<ModelProgress | null>(null);
   const [loading, setLoading] = useState(true);
@@ -90,12 +94,36 @@ export function RoutingPage() {
   const [model, setModel] = useState('');
   const [reviewOpen, setReviewOpen] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [releasingAuthIndex, setReleasingAuthIndex] = useState<string | null>(null);
   const [weightEdit, setWeightEdit] = useState<{ key: string; session: number } | null>(null);
   const [weightOpen, setWeightOpen] = useState(false);
   const requestRef = useRef(0);
+  const liveRequestRef = useRef(0);
+  const selectedModelRef = useRef<string | null>(null);
   const catalogRef = useRef<RoutingModelCatalog>(EMPTY_CATALOG);
 
   const connected = connectionStatus === 'connected';
+  const selectedModel = model.trim() || null;
+
+  useEffect(() => {
+    selectedModelRef.current = selectedModel;
+  }, [selectedModel]);
+
+  const fetchLive = useCallback(
+    async (targetModel: string | null) => {
+      if (!connected) return;
+      const reqId = ++liveRequestRef.current;
+      try {
+        const snapshot = await routingApi.getLiveRouting(targetModel);
+        if (reqId === liveRequestRef.current) {
+          setLiveSnapshot(snapshot);
+        }
+      } catch {
+        // Keep the last known live snapshot if a background poll fails transiently.
+      }
+    },
+    [connected]
+  );
 
   const loadModels = useCallback((next: RoutingBoard, requestId: number) => {
     const isCurrent = () => requestId === requestRef.current;
@@ -138,11 +166,16 @@ export function RoutingPage() {
     setReviewOpen(false);
     setError(null);
     try {
-      const [config, files] = await Promise.all([fetchConfig(true), routingApi.listCredentials()]);
+      const [config, files, live] = await Promise.all([
+        fetchConfig(true),
+        routingApi.listCredentials(),
+        routingApi.getLiveRouting(selectedModelRef.current).catch(() => null),
+      ]);
       if (!isCurrent()) return;
       const next = buildRoutingBoard(config.raw ?? {}, files);
       setBoard(next);
       setDraft(draftFromBoard(next));
+      setLiveSnapshot(live);
       loadModels(next, requestId);
     } catch (err) {
       if (!isCurrent()) return;
@@ -160,10 +193,21 @@ export function RoutingPage() {
     };
   }, [load]);
 
+  // Refresh live routing state when the selected model changes or periodically in the background
+  // without discarding any unsaved local draft.
   useEffect(() => {
-    // A new connection is a new backend: model lists are not shared across it.
+    if (!connected || loading) return;
+    const timer = window.setInterval(() => {
+      void fetchLive(selectedModel);
+    }, LIVE_POLL_INTERVAL_MS);
+    return () => window.clearInterval(timer);
+  }, [connected, loading, selectedModel, fetchLive]);
+
+  useEffect(() => {
+    // A new connection is a new backend: model lists and live snapshots are not shared across it.
     catalogRef.current = EMPTY_CATALOG;
     setCatalog(EMPTY_CATALOG);
+    setLiveSnapshot(null);
   }, [connectionStatus]);
 
   const plan = useMemo(
@@ -206,14 +250,69 @@ export function RoutingPage() {
     () => (board && draft ? assignPriorities(draft.tiers, board.members) : {}),
     [board, draft]
   );
-  const selectedModel = model.trim() || null;
+
+  // Use exact live backend evaluation for the selected model when no unsaved local routing
+  // arrangement or scheduling policy change overrides it.
+  const draftAltersRoute = Boolean(
+    plan &&
+      (Object.keys(plan.priorities).length > 0 ||
+        Object.keys(plan.weights).length > 0 ||
+        plan.settings.strategy !== undefined ||
+        plan.settings.claudeWeeklyResetFirst !== undefined)
+  );
+
   const preview = useMemo(
-    () => (board && draft ? resolveRoute(board, draft, catalog, selectedModel, nowMs) : null),
-    [board, draft, catalog, selectedModel, nowMs]
+    () =>
+      board && draft
+        ? resolveRoute(
+            board,
+            draft,
+            catalog,
+            selectedModel,
+            nowMs,
+            liveSnapshot,
+            !draftAltersRoute
+          )
+        : null,
+    [board, draft, catalog, selectedModel, nowMs, liveSnapshot, draftAltersRoute]
   );
   const modelOptions = useMemo(
     () => (board ? collectModelOptions(board, catalog) : []),
     [board, catalog]
+  );
+
+  const handleModelChange = useCallback(
+    (nextModel: string) => {
+      setModel(nextModel);
+      const trimmed = nextModel.trim() || null;
+      void fetchLive(trimmed);
+    },
+    [fetchLive]
+  );
+
+  const handleReleaseAuthSessions = useCallback(
+    (authIndex: string, authName: string) => {
+      showConfirmation({
+        title: t('routing.live_release_confirm_title'),
+        message: t('routing.live_release_confirm_message', { name: authName }),
+        confirmText: t('routing.live_release_sessions'),
+        cancelText: t('common.cancel'),
+        variant: 'danger',
+        onConfirm: async () => {
+          setReleasingAuthIndex(authIndex);
+          try {
+            await routingApi.releaseSessionAffinity({ authIndex });
+            showNotification(t('routing.live_release_success', { name: authName }), 'success');
+            await fetchLive(selectedModel);
+          } catch (err) {
+            showNotification(getErrorMessage(err, t('common.unknown_error')), 'error');
+          } finally {
+            setReleasingAuthIndex(null);
+          }
+        },
+      });
+    },
+    [fetchLive, selectedModel, showConfirmation, showNotification, t]
   );
 
   const applyTiers = useCallback(
@@ -316,7 +415,7 @@ export function RoutingPage() {
     <div className={styles.modelPicker}>
       <AutocompleteInput
         value={model}
-        onChange={setModel}
+        onChange={handleModelChange}
         options={modelOptions}
         placeholder={t('routing.model_placeholder')}
         wrapperClassName={styles.modelInput}
@@ -360,6 +459,16 @@ export function RoutingPage() {
     return (
       <div className={styles.layout} ref={layoutRef}>
         <section className={styles.board} aria-label={t('routing.title')}>
+          {liveSnapshot ? (
+            <LiveRoutingPools
+              snapshot={liveSnapshot}
+              nowMs={nowMs}
+              selectedModel={selectedModel}
+              onSelectModel={handleModelChange}
+              onReleaseAuthSessions={handleReleaseAuthSessions}
+              releasingAuthIndex={releasingAuthIndex}
+            />
+          ) : null}
           <TierLadder
             members={members}
             draft={draft}
@@ -374,7 +483,12 @@ export function RoutingPage() {
             onEditWeights={handleEditWeights}
           />
         </section>
-        <PolicyPanel settings={draft.settings} disabled={saving} onChange={handleSettings} />
+        <PolicyPanel
+          settings={draft.settings}
+          livePolicy={liveSnapshot?.policy ?? null}
+          disabled={saving}
+          onChange={handleSettings}
+        />
       </div>
     );
   };

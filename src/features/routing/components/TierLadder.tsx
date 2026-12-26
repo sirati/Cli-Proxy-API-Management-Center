@@ -97,9 +97,17 @@ export function TierLadder({
     setHover(null);
   };
 
-  const tierStateText = (state: RouteTierState | undefined): string => {
-    switch (state) {
+  const tierStateText = (route: RoutePreview['tiers'][number] | undefined): string => {
+    switch (route?.state) {
       case 'active':
+        if (route.schedulerMode === 'weekly_5h_paced' && route.nextAuthName) {
+          return route.freeTierPreferred
+            ? t('routing.tier_state_active_free_next', { name: route.nextAuthName })
+            : t('routing.tier_state_active_paced_next', { name: route.nextAuthName });
+        }
+        if (route.nextAuthName) {
+          return t('routing.tier_state_active_next', { name: route.nextAuthName });
+        }
         return t('routing.tier_state_active');
       case 'standby':
         return t('routing.tier_state_standby');
@@ -179,7 +187,7 @@ export function TierLadder({
                     ? t('routing.tier_priority_changed', { from: original, to: priority })
                     : t('routing.tier_priority', { priority })}
                 </span>
-                <span className={styles.tierState}>{tierStateText(route?.state)}</span>
+                <span className={styles.tierState}>{tierStateText(route)}</span>
               </div>
               <div className={styles.tierMembers}>
                 {tierMembers.map((member) => (
@@ -190,6 +198,7 @@ export function TierLadder({
                     strategy={draft.settings.strategy}
                     weights={draft.weights[member.key] ?? []}
                     cooldownSeconds={activeCooldownSeconds(member, model, nowMs)}
+                    nowMs={nowMs}
                     theme={theme}
                     canMoveUp={!member.locked && canStepMember(tiers, member.key, 'up')}
                     canMoveDown={!member.locked && canStepMember(tiers, member.key, 'down')}

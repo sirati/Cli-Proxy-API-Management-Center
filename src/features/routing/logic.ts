@@ -9,6 +9,9 @@
 
 import { isModelExcluded } from '@/components/excludedModels/excludedModelRules';
 import type {
+  LiveCredentialStatus,
+  LiveRoutingMember,
+  LiveRoutingSnapshot,
   RouteMember,
   RouteMemberState,
   RoutePreview,
@@ -279,7 +282,11 @@ export function assignPriorities(
 
 const SETTING_FIELDS: readonly (keyof RoutingSettings)[] = [
   'strategy',
+  'claudeWeeklyResetFirst',
   'sessionAffinity',
+  'sessionAffinityTTL',
+  'sessionAffinitySubagents',
+  'sessionAffinityRebindOn',
   'requestRetry',
   'maxRetryCredentials',
 ];
@@ -435,33 +442,174 @@ const memberUnits = (
   return member.weights.reduce((sum, _, index) => sum + Math.max(0, weights[index] ?? 1), 0);
 };
 
+const memberLiveLookupKeys = (member: RoutingMember): string[] => {
+  const keys: string[] = [];
+  if (member.authIndexes && member.authIndexes.length > 0) {
+    keys.push(...member.authIndexes);
+  } else if (member.authIndex) {
+    keys.push(member.authIndex);
+  }
+  return keys;
+};
+
+const findLiveStatus = (
+  member: RoutingMember,
+  liveSnapshot?: LiveRoutingSnapshot | null
+): LiveCredentialStatus | null => {
+  if (!liveSnapshot) return null;
+  for (const idx of memberLiveLookupKeys(member)) {
+    const found = liveSnapshot.credentials_by_index[idx];
+    if (found) return found;
+  }
+  if (member.location.kind === 'credential') {
+    for (const status of Object.values(liveSnapshot.credentials_by_index)) {
+      if (status.auth_id === member.location.name || status.auth_name === member.name) {
+        return status;
+      }
+    }
+  }
+  return null;
+};
+
+const findLiveModelMember = (
+  member: RoutingMember,
+  liveSnapshot?: LiveRoutingSnapshot | null
+): LiveRoutingMember | null => {
+  const route = liveSnapshot?.model_route;
+  if (!route) return null;
+  const keys = new Set(memberLiveLookupKeys(member));
+  for (const entry of route.members) {
+    if (keys.size > 0 && keys.has(entry.auth_index)) return entry;
+    if (member.location.kind === 'credential' && entry.auth_id === member.location.name) {
+      return entry;
+    }
+  }
+  return null;
+};
+
+const mapLiveMemberState = (state: string): RouteMemberState => {
+  switch (state) {
+    case 'next':
+      return 'next';
+    case 'cohort':
+      return 'cohort';
+    case 'serving_strategy':
+      return 'serving';
+    case 'deferred_cohort':
+      return 'deferred_cohort';
+    case 'open_weekly':
+      return 'open_weekly';
+    case 'fable_reserved':
+      return 'fable_reserved';
+    case 'free_tier_deferred':
+      return 'free_tier_deferred';
+    case 'outage_backoff':
+      return 'outage_backoff';
+    case 'quarantined':
+      return 'quarantined';
+    case 'credit_gate':
+      return 'credit_gate';
+    case 'exhausted':
+      return 'exhausted';
+    case 'cooling':
+      return 'cooling';
+    case 'routing_stopped':
+      return 'routing_stopped';
+    case 'subscription_lapsed':
+      return 'subscription_lapsed';
+    case 'weight_zero':
+      return 'excluded';
+    case 'ineligible':
+      return 'ineligible';
+    case 'disabled':
+      return 'disabled';
+    case 'standby_tier':
+      return 'serving';
+    default:
+      return 'blocked';
+  }
+};
+
 /**
  * Where a request goes under the draft: the first tier with a member able to serve takes it,
  * tiers above it are skipped (no such model, or cooling down), tiers below wait.
+ *
+ * When `liveSnapshot` is supplied (and no unsaved draft overrides the active routing), exact
+ * backend runtime state (dual-window weekly+5h cohort scoring, Fable reserve, Antigravity
+ * free-tier preference, active sticky sessions, outage backoff, quarantine, and credit gate)
+ * drives member states instead of client-side round-robin estimates.
  */
 export function resolveRoute(
   board: RoutingBoard,
   draft: RoutingDraft,
   catalog: RoutingModelCatalog,
   model: string | null,
-  nowMs: number
+  nowMs: number,
+  liveSnapshot?: LiveRoutingSnapshot | null,
+  useLiveModelRoute = false
 ): RoutePreview {
   const byKey = new Map(board.members.map((member) => [member.key, member]));
   const strategy = draft.settings.strategy;
+  const liveModelRoute =
+    useLiveModelRoute &&
+    model &&
+    liveSnapshot?.model_route &&
+    liveSnapshot.model_route.model?.toLowerCase() === model.trim().toLowerCase()
+      ? liveSnapshot.model_route
+      : null;
+
   let hasActive = false;
   const tiers: RouteTier[] = draft.tiers.map((tier) => {
     const units = new Map<string, number>();
-    const members: RouteMember[] = tier.memberKeys.flatMap((key) => {
+    let liveActiveInTier = false;
+    const members: RouteMember[] = tier.memberKeys.flatMap<RouteMember>((key) => {
       const member = byKey.get(key);
       if (!member) return [];
+      const statusDetail = findLiveStatus(member, liveSnapshot);
+      const liveMember = liveModelRoute ? findLiveModelMember(member, liveSnapshot) : null;
+
+      if (liveMember) {
+        const mapped = mapLiveMemberState(liveMember.state);
+        const isLiveActive =
+          liveMember.state === 'next' ||
+          liveMember.state === 'cohort' ||
+          liveMember.state === 'serving_strategy';
+        if (isLiveActive) liveActiveInTier = true;
+        return [
+          {
+            key,
+            state: mapped,
+            share:
+              liveMember.share_percent !== undefined && liveMember.share_percent !== null
+                ? liveMember.share_percent
+                : null,
+            live: liveMember,
+            statusDetail,
+          },
+        ];
+      }
+
       let state: RouteMemberState;
       if (member.disabled) {
         state = 'disabled';
+      } else if (statusDetail?.subscription_lapsed) {
+        state = 'subscription_lapsed';
+      } else if (statusDetail?.routing_stopped) {
+        state = 'routing_stopped';
       } else {
         const models = model ? memberModels(member, catalog) : [];
         if (model && models === null) state = 'unknown';
         else if (model && !memberServesModel(member, models ?? [], model, board.forceModelPrefix)) {
           state = 'ineligible';
+        } else if (statusDetail?.quarantined_until && Date.parse(statusDetail.quarantined_until) > nowMs) {
+          state = 'quarantined';
+        } else if (statusDetail?.credit_gate_held) {
+          state = 'credit_gate';
+        } else if (
+          statusDetail?.outage_backoff_until &&
+          Date.parse(statusDetail.outage_backoff_until) > nowMs
+        ) {
+          state = 'outage_backoff';
         } else if (activeCooldownSeconds(member, model, nowMs) > 0) state = 'cooling';
         else if (member.unavailable && !member.cooldowns?.records) state = 'blocked';
         else {
@@ -472,7 +620,7 @@ export function resolveRoute(
           } else state = 'excluded';
         }
       }
-      return [{ key, state, share: null }];
+      return [{ key, state, share: null, live: null, statusDetail }];
     });
 
     const total = [...units.values()].reduce((sum, value) => sum + value, 0);
@@ -481,10 +629,15 @@ export function resolveRoute(
       (member) => member.state !== 'ineligible' && member.state !== 'disabled'
     );
     let state: RouteTierState;
-    if (!hasActive && total > 0) {
+    if (liveModelRoute && liveActiveInTier && !hasActive) {
       state = 'active';
       hasActive = true;
-      if (strategy !== 'fill-first') {
+    } else if (!liveModelRoute && !hasActive && total > 0) {
+      state = 'active';
+      hasActive = true;
+      // Do not fabricate flat round-robin shares when the dual-window weekly+5h
+      // quota scheduler is active (or under fill-first).
+      if (strategy !== 'fill-first' && !draft.settings.claudeWeeklyResetFirst) {
         for (const member of members) {
           const value = units.get(member.key);
           if (value !== undefined) member.share = Math.round((value / total) * 1000) / 10;
@@ -492,12 +645,27 @@ export function resolveRoute(
       }
     } else if (candidates.length === 0) state = 'skipped';
     else if (hasActive) state = 'standby';
-    else if (has('cooling') || has('blocked')) state = 'cooling';
-    else if (has('unknown')) state = 'unknown';
+    else if (
+      has('cooling') ||
+      has('outage_backoff') ||
+      has('quarantined') ||
+      has('credit_gate') ||
+      has('exhausted') ||
+      has('blocked')
+    ) {
+      state = 'cooling';
+    } else if (has('unknown')) state = 'unknown';
     else state = 'skipped';
-    return { tierId: tier.id, state, members };
+
+    const routeTier: RouteTier = { tierId: tier.id, state, members };
+    if (liveModelRoute && state === 'active') {
+      routeTier.schedulerMode = liveModelRoute.scheduler_mode;
+      routeTier.nextAuthName = liveModelRoute.next_auth_name;
+      routeTier.freeTierPreferred = liveModelRoute.free_tier_preferred;
+    }
+    return routeTier;
   });
-  return { tiers, hasActive };
+  return { tiers, hasActive, isLive: Boolean(liveSnapshot) };
 }
 
 /** Channels whose built-in model lists the board needs. */
