@@ -47,6 +47,8 @@ export interface OAuthFlowDialogProps {
   onCallbackChange: (value: string) => void;
   onCallbackSubmit: () => void;
   onViewAuthFiles: () => void;
+  /** Opens async remote handoff modal for this provider so another person can sign in. */
+  onShareRemote?: () => void;
   /** 前往配置页补齐缺失的必填项（state.missingConfigField）。 */
   onConfigure: (fieldId: string) => void;
   onClose: () => void;
@@ -121,10 +123,15 @@ function FlowBody(props: OAuthFlowDialogProps & { view: Exclude<FlowView, 'succe
             {text('oauth_status_error')} {state.error || ''}
           </div>
         )}
-        <div>
+        <div className={styles.actionRow}>
           <button type="button" className={styles.primary} onClick={onStart}>
             {view === 'failed' ? t('auth_login.restart_login') : text('oauth_button')}
           </button>
+          {props.onShareRemote && (
+            <button type="button" className={styles.secondary} onClick={props.onShareRemote}>
+              {t('auth_login.remote_oauth_action')}
+            </button>
+          )}
         </div>
       </div>
     );
@@ -214,7 +221,7 @@ function Step({
   );
 }
 
-function OpenStep({ state, text, signInNote }: OAuthFlowDialogProps) {
+function OpenStep({ state, text, signInNote, onShareRemote }: OAuthFlowDialogProps) {
   const { t } = useTranslation();
   const url = state.url;
   const parts = url ? splitAuthUrl(url) : null;
@@ -232,7 +239,7 @@ function OpenStep({ state, text, signInNote }: OAuthFlowDialogProps) {
         )}
         {url && <CopyButton value={url} label={text('copy_link')} />}
       </div>
-      <div>
+      <div className={styles.actionRow}>
         <button
           type="button"
           className={styles.primary}
@@ -242,6 +249,11 @@ function OpenStep({ state, text, signInNote }: OAuthFlowDialogProps) {
           {text('open_link')}
           <IconExternalLink size={14} aria-hidden="true" />
         </button>
+        {onShareRemote && (
+          <button type="button" className={styles.secondary} onClick={onShareRemote}>
+            {t('auth_login.remote_oauth_action')}
+          </button>
+        )}
       </div>
     </Step>
   );

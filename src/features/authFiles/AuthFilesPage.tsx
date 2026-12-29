@@ -15,6 +15,8 @@ import { getQuotaCacheKey } from '@/utils/quota/identity';
 import {
   QUOTA_PROVIDER_TYPES,
   clampCardPageSize,
+  getAuthFileIcon,
+  getTypeLabel,
   isProblemAuthFile,
   isRuntimeOnlyAuthFile,
   normalizeProviderKey,
@@ -22,6 +24,9 @@ import {
   type QuotaProviderType,
   type ResolvedTheme,
 } from '@/features/authFiles/constants';
+import { deriveAuthFileIdentity } from '@/features/authFiles/identity';
+import { RemoteOAuthInviteModal } from '@/features/oauth/components/RemoteOAuthInviteModal';
+import type { AuthFileItem } from '@/types';
 import { apiClient } from '@/services/api/client';
 import { CredentialRecoveryDialog } from './components/CredentialRecoveryDialog';
 import { AuthFileCard } from '@/features/authFiles/components/AuthFileCard';
@@ -600,6 +605,8 @@ export function AuthFilesPage() {
   );
   const loadingQuotaSet = useMemo(() => new Set(loadingQuotaKeys.split('\n')), [loadingQuotaKeys]);
 
+  const [remoteReloginFile, setRemoteReloginFile] = useState<AuthFileItem | null>(null);
+
   const renderCard = (file: (typeof pageItems)[number], index: number) => (
     <AuthFileCard
       key={getQuotaCacheKey(file)}
@@ -622,6 +629,11 @@ export function AuthFilesPage() {
               if (filesRevision === apiClient.getConnectionRevision())
                 setRecoveryTarget({ key: getAuthFileRefreshKey(file), revision: filesRevision });
             }
+      }
+      onRemoteRelogin={
+        filesRevision !== apiClient.getConnectionRevision()
+          ? undefined
+          : (targetFile) => setRemoteReloginFile(targetFile)
       }
       onShowModels={showModels}
       onDownload={handleDownload}
@@ -838,12 +850,50 @@ export function AuthFilesPage() {
           revision={recoveryTarget.revision}
           key={recoveryTarget.key}
           onClose={closeRecovery}
+          onSwitchToRemote={() => {
+            const targetFile = recoveryFile;
+            closeRecovery();
+            setRemoteReloginFile(targetFile);
+          }}
           onRefresh={() => {
             invalidateDerivedCaches([recoveryFile.name]);
             void loadFiles({ background: true });
           }}
         />
       )}
+
+      <RemoteOAuthInviteModal
+        open={Boolean(remoteReloginFile)}
+        target={
+          remoteReloginFile
+            ? {
+                mode: 'relogin',
+                providerLabel: getTypeLabel(
+                  t,
+                  normalizeProviderKey(String(remoteReloginFile.type ?? remoteReloginFile.provider ?? ''))
+                ),
+                icon:
+                  getAuthFileIcon(
+                    String(remoteReloginFile.type ?? remoteReloginFile.provider ?? ''),
+                    resolvedTheme
+                  ) ?? undefined,
+                targetAuthId: remoteReloginFile.name,
+                authIndex:
+                  typeof remoteReloginFile.authIndex === 'string'
+                    ? remoteReloginFile.authIndex
+                    : undefined,
+                targetHint: deriveAuthFileIdentity(remoteReloginFile).primary,
+              }
+            : null
+        }
+        onClose={() => setRemoteReloginFile(null)}
+        onCompleted={() => {
+          if (remoteReloginFile) {
+            invalidateDerivedCaches([remoteReloginFile.name]);
+          }
+          void loadFiles({ background: true });
+        }}
+      />
       <AuthFileDetailsSheet
         disableControls={disableControls}
         editor={prefixProxyEditor}

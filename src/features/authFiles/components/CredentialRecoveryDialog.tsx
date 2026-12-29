@@ -32,11 +32,13 @@ export function CredentialRecoveryDialog({
   revision,
   onClose,
   onRefresh,
+  onSwitchToRemote,
 }: {
   file: AuthFileItem;
   revision: number;
   onClose: () => void;
   onRefresh: () => void;
+  onSwitchToRemote?: () => void;
 }) {
   const { t } = useTranslation();
   const resolvedTheme = useThemeStore((state) => state.resolvedTheme);
@@ -197,9 +199,16 @@ export function CredentialRecoveryDialog({
                 {t(phase === 'wait' ? 'auth_login.tile_waiting' : 'siwc.starting')}
               </span>
             </p>
-            <button type="button" className={dialogStyles.ghost} onClick={onClose}>
-              {t('common.cancel')}
-            </button>
+            <div className={dialogStyles.actionRow}>
+              {onSwitchToRemote && (
+                <button type="button" className={dialogStyles.ghost} onClick={onSwitchToRemote}>
+                  {t('auth_login.remote_oauth_action')}
+                </button>
+              )}
+              <button type="button" className={dialogStyles.ghost} onClick={onClose}>
+                {t('common.cancel')}
+              </button>
+            </div>
           </div>
         ) : undefined
       }
@@ -224,10 +233,19 @@ export function CredentialRecoveryDialog({
             <div className={dialogStyles.alert} role="alert">
               {error}
             </div>
-            <div>
+            <div className={dialogStyles.actionRow}>
               <button type="button" className={dialogStyles.primary} onClick={retry}>
                 {t('auth_login.restart_login')}
               </button>
+              {onSwitchToRemote && (
+                <button
+                  type="button"
+                  className={dialogStyles.secondary}
+                  onClick={onSwitchToRemote}
+                >
+                  {t('auth_login.remote_oauth_action')}
+                </button>
+              )}
             </div>
           </div>
         )}

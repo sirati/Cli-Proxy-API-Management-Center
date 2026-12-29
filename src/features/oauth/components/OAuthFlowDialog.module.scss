@@ -133,6 +133,13 @@
   gap: 18px;
 }
 
+.actionRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
 .hint {
   margin: 0;
   font-size: 13px;

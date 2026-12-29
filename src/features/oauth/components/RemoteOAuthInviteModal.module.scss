@@ -1,0 +1,180 @@
+@use '../../../styles/mixins' as *;
+
+.stack {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.intro {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.6;
+  color: var(--text-secondary);
+}
+
+.statusBanner {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--border-color);
+  background: var(--bg-secondary);
+  font-size: 12.5px;
+  line-height: 1.5;
+
+  &[data-tone='ready'] {
+    border-color: color-mix(in srgb, var(--viz-success) 32%, transparent);
+    background: color-mix(in srgb, var(--viz-success) 8%, transparent);
+    color: var(--text-primary);
+  }
+
+  &[data-tone='warn'] {
+    border-color: color-mix(in srgb, var(--warning-color, #d97706) 35%, transparent);
+    background: color-mix(in srgb, var(--warning-color, #d97706) 9%, transparent);
+    color: var(--text-primary);
+  }
+
+  &[data-tone='error'] {
+    border-color: color-mix(in srgb, var(--viz-failure) 32%, transparent);
+    background: color-mix(in srgb, var(--viz-failure) 8%, transparent);
+    color: color-mix(in srgb, var(--viz-failure) 85%, var(--text-primary));
+  }
+}
+
+.statusTitle {
+  font-weight: 600;
+}
+
+.statusDetail {
+  font-family: $font-mono;
+  font-size: 11.5px;
+  color: var(--text-secondary);
+  overflow-wrap: anywhere;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.label {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.hint {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--text-tertiary);
+}
+
+.ttlRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.ttlChip {
+  @include button-reset;
+  height: 30px;
+  padding: 0 12px;
+  border-radius: 999px;
+  border: 1px solid var(--border-primary);
+  background: var(--bg-secondary);
+  color: var(--text-secondary);
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+
+  &[data-selected='true'] {
+    border-color: var(--primary-solid);
+    background: var(--primary-solid);
+    color: var(--primary-contrast);
+  }
+}
+
+.codeBox {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  border: 1px dashed var(--border-primary);
+  background: var(--bg-secondary);
+}
+
+.codeDigits {
+  font-family: $font-mono;
+  font-size: 26px;
+  font-weight: 700;
+  letter-spacing: 0.2em;
+  color: var(--text-primary);
+  user-select: all;
+}
+
+.actionRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.metaRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 14px;
+  font-size: 12px;
+  color: var(--text-tertiary);
+  font-family: $font-mono;
+}
+
+.targetCard {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--border-color);
+  background: var(--bg-secondary);
+  font-size: 12.5px;
+}
+
+.targetLabel {
+  color: var(--text-tertiary);
+  font-size: 11.5px;
+}
+
+.targetValue {
+  font-weight: 600;
+  color: var(--text-primary);
+  overflow-wrap: anywhere;
+}
+
+.dangerButton {
+  @include button-reset;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 30px;
+  padding: 0 12px;
+  border-radius: 999px;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--viz-failure);
+  cursor: pointer;
+
+  &:hover:not(:disabled) {
+    background: color-mix(in srgb, var(--viz-failure) 12%, transparent);
+  }
+
+  &:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+}

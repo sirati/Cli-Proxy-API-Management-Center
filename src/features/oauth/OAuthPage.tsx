@@ -11,8 +11,17 @@ import { LoginProxyField } from './components/LoginProxyField';
 import { ProviderTile } from './components/ProviderTile';
 import { SponsorCard, type SponsorCardSite } from './components/SponsorCard';
 import { OAuthFlowDialog, type DialogHeading } from './components/OAuthFlowDialog';
+import {
+  RemoteOAuthInviteModal,
+  type RemoteOAuthInviteTarget,
+} from './components/RemoteOAuthInviteModal';
+import {
+  RemoteOAuthInvitesSection,
+  type RemoteOAuthProviderOption,
+} from './components/RemoteOAuthInvitesSection';
 import { VertexImportDialog } from './components/VertexImportDialog';
 import { SiwcBindDialog } from './components/SiwcBindDialog';
+import type { RemoteOAuthInvite } from '@/services/api/oauth';
 import {
   useOAuthFlows,
   usePluginOAuthProviders,
@@ -60,6 +69,10 @@ export function OAuthPage() {
   const [siwcOpen, setSiwcOpen] = useState(false);
   // 每次打开换新 key 重新挂载（全新选择与会话）；关闭后保持挂载，让退出动画走完
   const [siwcKey, setSiwcKey] = useState(0);
+  const [remoteModalOpen, setRemoteModalOpen] = useState(false);
+  const [remoteTarget, setRemoteTarget] = useState<RemoteOAuthInviteTarget | null>(null);
+  const [remoteInitialInvite, setRemoteInitialInvite] = useState<RemoteOAuthInvite | null>(null);
+  const [remoteRefreshToken, setRemoteRefreshToken] = useState(0);
   const openSiwc = () => {
     setSiwcKey((key) => key + 1);
     setSiwcOpen(true);
@@ -146,6 +159,67 @@ export function OAuthPage() {
     void navigate(`/config?field=${encodeURIComponent(fieldId)}`);
   };
 
+  const openRemoteInviteForCard = (card: OAuthProviderCard) => {
+    if (flows.states[card.id]?.status === 'waiting') {
+      void flows.cancelAuth(card.id);
+    }
+    closeDialog();
+    setRemoteInitialInvite(null);
+    setRemoteTarget({
+      mode: 'create',
+      provider: card.id,
+      providerLabel: labelOf(card),
+      domain: card.kind === 'builtin' ? card.domain : undefined,
+      icon: iconOf(card),
+      proxyUrl: flows.loginProxy.trim() || undefined,
+    });
+    setRemoteModalOpen(true);
+  };
+
+  const openRemoteInviteForOption = (option: RemoteOAuthProviderOption) => {
+    const matchedCard = providerCards.find((c) => c.id === option.id);
+    if (matchedCard) {
+      openRemoteInviteForCard(matchedCard);
+      return;
+    }
+    setRemoteInitialInvite(null);
+    setRemoteTarget({
+      mode: 'create',
+      provider: option.id,
+      providerLabel: option.label,
+      domain: option.domain,
+      icon: option.icon,
+      proxyUrl: flows.loginProxy.trim() || undefined,
+    });
+    setRemoteModalOpen(true);
+  };
+
+  const openExistingRemoteInvite = (invite: RemoteOAuthInvite) => {
+    const matchedCard = providerCards.find(
+      (c) =>
+        c.id === invite.provider ||
+        (c.id === 'anthropic' && invite.provider === 'claude')
+    );
+    setRemoteInitialInvite(invite);
+    setRemoteTarget({
+      mode: invite.mode,
+      provider: invite.provider,
+      providerLabel: invite.provider_label || (matchedCard ? labelOf(matchedCard) : invite.provider),
+      domain: invite.domain,
+      icon: matchedCard ? iconOf(matchedCard) : '',
+      targetAuthId: invite.target_auth_id,
+      targetHint: invite.target_hint,
+    });
+    setRemoteModalOpen(true);
+  };
+
+  const remoteProviderOptions: RemoteOAuthProviderOption[] = providerCards.map((card) => ({
+    id: card.id,
+    label: labelOf(card),
+    domain: card.kind === 'builtin' ? card.domain : undefined,
+    icon: iconOf(card),
+  }));
+
   const dialogCard =
     dialog?.kind === 'oauth' ? providerCards.find((card) => card.id === dialog.id) : undefined;
   const providerCount = providerCards.length;
@@ -217,6 +291,13 @@ export function OAuthPage() {
       )}
       <div className={styles.grid}>{regularCards.map(renderTile)}</div>
 
+      <RemoteOAuthInvitesSection
+        providers={remoteProviderOptions}
+        refreshToken={remoteRefreshToken}
+        onStartForProvider={openRemoteInviteForOption}
+        onInspectInvite={openExistingRemoteInvite}
+      />
+
       <section className={styles.section} aria-labelledby={otherMethodsId}>
         <h2 className={styles.sectionLabel} id={otherMethodsId} data-reveal>
           {t('auth_login.other_login_methods')}
@@ -254,10 +335,23 @@ export function OAuthPage() {
           onCallbackChange={(value) => flows.setCallbackInput(dialogCard.id, value)}
           onCallbackSubmit={() => void flows.submitCallback(dialogCard.id)}
           onViewAuthFiles={viewAuthFiles}
+          onShareRemote={() => openRemoteInviteForCard(dialogCard)}
           onConfigure={configureProvider}
           onClose={closeDialog}
         />
       )}
+
+      <RemoteOAuthInviteModal
+        open={remoteModalOpen}
+        target={remoteTarget}
+        initialInvite={remoteInitialInvite}
+        onClose={() => setRemoteModalOpen(false)}
+        onCompleted={() => {
+          flows.recordCredentialAdded();
+          setRemoteRefreshToken((n) => n + 1);
+        }}
+        onChanged={() => setRemoteRefreshToken((n) => n + 1)}
+      />
 
       <VertexImportDialog
         open={dialogOpen && dialog?.kind === 'vertex'}

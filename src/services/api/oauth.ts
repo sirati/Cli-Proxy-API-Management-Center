@@ -37,6 +37,81 @@ export interface OAuthCancelResponse {
   cancelled: boolean;
 }
 
+export type RemoteOAuthInviteStatus =
+  | 'pending'
+  | 'active'
+  | 'completed'
+  | 'cancelled'
+  | 'expired';
+
+export interface RemoteOAuthRuntimeStatus {
+  enabled: boolean;
+  listen: string;
+  listener_active: boolean;
+  listener_addr?: string;
+  listener_error?: string;
+  public_base_url?: string;
+  tailscale_funnel: boolean;
+  tailscale_funnel_port?: number;
+  tailscale_state?: string;
+  dns_name?: string;
+  https_ready: boolean;
+  funnel_capable: boolean;
+  funnel_active: boolean;
+  funnel_error?: string;
+  ready: boolean;
+}
+
+export interface RemoteOAuthInvite {
+  id: string;
+  path: string;
+  url?: string;
+  code?: string;
+  provider: string;
+  provider_label: string;
+  domain?: string;
+  mode: 'create' | 'relogin';
+  target_auth_id?: string;
+  target_hint?: string;
+  note?: string;
+  status: RemoteOAuthInviteStatus;
+  created_at: string;
+  expires_at: string;
+  verified_at?: string;
+  completed_at?: string;
+  cancelled_at?: string;
+  attempts: number;
+  verified_count: number;
+  last_error?: string;
+  completed_auth_id?: string;
+  oauth_flow?: string;
+}
+
+export interface CreateRemoteOAuthInvitePayload {
+  provider?: string;
+  domain?: string;
+  proxy_url?: string;
+  target_auth_id?: string;
+  auth_index?: string;
+  ttl_seconds?: number;
+  note?: string;
+}
+
+export interface RemoteOAuthInviteListResponse {
+  status: RemoteOAuthRuntimeStatus;
+  invites: RemoteOAuthInvite[];
+}
+
+export interface RemoteOAuthInviteResponse {
+  status: RemoteOAuthRuntimeStatus;
+  invite: RemoteOAuthInvite;
+}
+
+export interface CancelRemoteOAuthInviteResponse {
+  status: 'ok';
+  invite: RemoteOAuthInvite;
+}
+
 const WEBUI_SUPPORTED = new Set<string>([
   'codex',
   'claude',
@@ -115,6 +190,50 @@ export const oauthApi = {
       signal ? { signal } : undefined
     );
   },
+
+  getRemoteStatus: (signal?: AbortSignal) =>
+    apiClient.get<RemoteOAuthRuntimeStatus>(
+      '/oauth/remote-invites/status',
+      signal ? { signal } : undefined
+    ),
+
+  listRemoteInvites: (signal?: AbortSignal) =>
+    apiClient.get<RemoteOAuthInviteListResponse>(
+      '/oauth/remote-invites',
+      signal ? { signal } : undefined
+    ),
+
+  createRemoteInvite: (payload: CreateRemoteOAuthInvitePayload, signal?: AbortSignal) => {
+    const body: CreateRemoteOAuthInvitePayload = { ...payload };
+    if (body.provider?.trim()) {
+      body.provider = normalizeProviderForManagementPath(body.provider);
+    }
+    if (body.proxy_url !== undefined) {
+      const trimmed = body.proxy_url.trim();
+      if (trimmed) {
+        body.proxy_url = trimmed;
+      } else {
+        delete body.proxy_url;
+      }
+    }
+    return apiClient.post<RemoteOAuthInviteResponse>(
+      '/oauth/remote-invites',
+      body,
+      signal ? { signal } : undefined
+    );
+  },
+
+  getRemoteInvite: (id: string, signal?: AbortSignal) =>
+    apiClient.get<RemoteOAuthInviteResponse>(
+      `/oauth/remote-invites/${encodeURIComponent(id)}`,
+      signal ? { signal } : undefined
+    ),
+
+  cancelRemoteInvite: (id: string, signal?: AbortSignal) =>
+    apiClient.delete<CancelRemoteOAuthInviteResponse>(
+      `/oauth/remote-invites/${encodeURIComponent(id)}`,
+      signal ? { signal } : undefined
+    ),
 };
 
 /** Start and cleanup must use the same connection, even after the dialog closes. */

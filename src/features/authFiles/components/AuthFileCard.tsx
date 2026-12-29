@@ -53,6 +53,7 @@ export type AuthFileCardProps = {
   /** One-time entrance delay; null/undefined disables entrance motion. */
   entranceDelayMs?: number | null;
   onRecovery?: (file: AuthFileItem) => void;
+  onRemoteRelogin?: (file: AuthFileItem) => void;
   onShowModels: (file: AuthFileItem) => void;
   onDownload: (name: string) => void;
   onManualRefresh: (file: AuthFileItem) => void;
@@ -92,6 +93,7 @@ export function AuthFileCard(props: AuthFileCardProps) {
     onToggleStatus,
     onToggleSelect,
     onOpenUseOnce,
+    onRemoteRelogin,
     onToggleCreditUsage,
     creditUsageUpdating,
   } = props;
@@ -100,6 +102,11 @@ export function AuthFileCard(props: AuthFileCardProps) {
   const providerKey = normalizeProviderKey(String(file.type ?? file.provider ?? 'unknown'));
   const isAistudio = providerKey === 'aistudio';
   const showModelsButton = !isRuntimeOnly || isAistudio;
+  const supportsRemoteRelogin =
+    !isRuntimeOnly &&
+    providerKey !== 'vertex' &&
+    providerKey !== 'aistudio' &&
+    Boolean(onRemoteRelogin);
   const supportsUseOnce =
     !isRuntimeOnly && (providerKey === 'claude' || providerKey === 'codex') && Boolean(onOpenUseOnce);
   const showCreditToggle =
@@ -452,6 +459,7 @@ export function AuthFileCard(props: AuthFileCardProps) {
           <AuthFileActionsMenu
             name={file.name}
             disabled={disableControls || isManualRefreshing}
+            showRemoteRelogin={supportsRemoteRelogin}
             showUseOnce={supportsUseOnce}
             showModels={showModelsButton}
             showDownload={!isRuntimeOnly}
@@ -459,6 +467,7 @@ export function AuthFileCard(props: AuthFileCardProps) {
             deleting={deleting === file.name}
             allowCreditUsage={showCreditToggle ? file.allowCreditUsage : undefined}
             creditUsageUpdating={creditUsageUpdating}
+            onRemoteRelogin={() => onRemoteRelogin?.(file)}
             onUseOnce={() => onOpenUseOnce?.(file)}
             onShowModels={() => onShowModels(file)}
             onDownload={() => onDownload(file.name)}

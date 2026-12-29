@@ -7,6 +7,7 @@ import styles from './AuthFileCard.module.scss';
 export type AuthFileActionsMenuProps = {
   name: string;
   disabled: boolean;
+  showRemoteRelogin?: boolean;
   showUseOnce: boolean;
   showModels: boolean;
   showDownload: boolean;
@@ -15,6 +16,7 @@ export type AuthFileActionsMenuProps = {
   /** Codex only: undefined hides the credit toggle. */
   allowCreditUsage?: boolean;
   creditUsageUpdating?: boolean;
+  onRemoteRelogin?: () => void;
   onUseOnce: () => void;
   onShowModels: () => void;
   onDownload: () => void;
@@ -26,6 +28,7 @@ export type AuthFileActionsMenuProps = {
 export function AuthFileActionsMenu({
   name,
   disabled,
+  showRemoteRelogin = false,
   showUseOnce,
   showModels,
   showDownload,
@@ -33,6 +36,7 @@ export function AuthFileActionsMenu({
   deleting,
   allowCreditUsage,
   creditUsageUpdating = false,
+  onRemoteRelogin,
   onUseOnce,
   onShowModels,
   onDownload,
@@ -83,7 +87,15 @@ export function AuthFileActionsMenu({
   };
 
   const showCreditToggle = allowCreditUsage !== undefined && Boolean(onToggleCreditUsage);
-  if (!showUseOnce && !showModels && !showDownload && !showDelete && !showCreditToggle) {
+  const showRemoteReloginAction = showRemoteRelogin && Boolean(onRemoteRelogin);
+  if (
+    !showRemoteReloginAction &&
+    !showUseOnce &&
+    !showModels &&
+    !showDownload &&
+    !showDelete &&
+    !showCreditToggle
+  ) {
     return null;
   }
 
@@ -110,6 +122,16 @@ export function AuthFileActionsMenu({
           className={styles.menu}
           onKeyDown={handleKeyDown}
         >
+          {showRemoteReloginAction && (
+            <button
+              type="button"
+              role="menuitem"
+              disabled={disabled}
+              onClick={() => run(() => onRemoteRelogin?.())}
+            >
+              {t('auth_files.remote_relogin_menu')}
+            </button>
+          )}
           {showUseOnce && (
             <button
               type="button"
