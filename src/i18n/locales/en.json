@@ -1160,7 +1160,10 @@
     "login_proxy_invalid": "Invalid proxy URL. Use http, https, socks5 or socks5h with a host (socks5 needs a port), and no path or query.",
     "login_proxy_in_use": "Signing in through proxy",
     "sign_up_prompt": "No account yet?",
-    "copied": "Copied"
+    "copied": "Copied",
+    "remote_oauth_cert_provisioning_title": "Requesting TLS certificate…",
+    "remote_oauth_cert_provisioning_detail": "Tailscale is requesting a Let's Encrypt certificate for {{host}}. This usually takes 10 to 40 seconds.",
+    "remote_oauth_cert_error_title": "TLS certificate request failed"
   },
   "stats": {
     "success": "Success",

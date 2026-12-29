@@ -88,9 +88,17 @@ export function RemoteOAuthInvitesSection({
   const statusTone = status.ready ? 'ready' : status.enabled ? 'warn' : 'off';
   const statusLabel = status.ready
     ? status.public_base_url || t('auth_login.remote_oauth_funnel_ready')
-    : status.enabled
-      ? t('auth_login.remote_oauth_setup_needed')
-      : t('auth_login.remote_oauth_disabled_badge');
+    : status.cert_provisioning
+      ? t('auth_login.remote_oauth_cert_provisioning_title')
+      : status.enabled
+        ? t('auth_login.remote_oauth_setup_needed')
+        : t('auth_login.remote_oauth_disabled_badge');
+
+  const noticeText = status.cert_provisioning
+    ? t('auth_login.remote_oauth_cert_provisioning_detail', {
+        host: status.dns_name || status.public_base_url || status.listen,
+      })
+    : status.cert_error || status.funnel_error || status.listener_error || '';
 
   return (
     <section className={styles.panel} aria-label={t('auth_login.remote_oauth_section_title')}>
@@ -104,9 +112,9 @@ export function RemoteOAuthInvitesSection({
         </span>
       </div>
 
-      {status.enabled && !status.ready && (status.funnel_error || status.listener_error) && (
+      {status.enabled && !status.ready && noticeText && (
         <div className={styles.notice}>
-          <div>{status.funnel_error || status.listener_error}</div>
+          <div>{noticeText}</div>
           <RemoteOAuthSetupLinks
             status={status}
             copyLabel={t('auth_login.remote_oauth_copy_link')}

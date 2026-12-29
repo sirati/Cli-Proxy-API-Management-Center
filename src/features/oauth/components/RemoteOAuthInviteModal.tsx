@@ -226,6 +226,7 @@ export function RemoteOAuthInviteModal({
     if (!runtimeStatus.enabled) {
       return {
         tone: 'error' as const,
+        spinning: false,
         title: t('auth_login.remote_oauth_disabled_title'),
         detail: t('auth_login.remote_oauth_disabled_hint'),
       };
@@ -233,14 +234,34 @@ export function RemoteOAuthInviteModal({
     if (runtimeStatus.ready) {
       return {
         tone: 'ready' as const,
+        spinning: false,
         title: runtimeStatus.tailscale_funnel
           ? t('auth_login.remote_oauth_funnel_ready')
           : t('auth_login.remote_oauth_listener_ready'),
         detail: runtimeStatus.public_base_url || runtimeStatus.listen,
       };
     }
+    if (runtimeStatus.cert_provisioning) {
+      return {
+        tone: 'warn' as const,
+        spinning: true,
+        title: t('auth_login.remote_oauth_cert_provisioning_title'),
+        detail: t('auth_login.remote_oauth_cert_provisioning_detail', {
+          host: runtimeStatus.dns_name || runtimeStatus.public_base_url || runtimeStatus.listen,
+        }),
+      };
+    }
+    if (runtimeStatus.cert_error) {
+      return {
+        tone: 'error' as const,
+        spinning: false,
+        title: t('auth_login.remote_oauth_cert_error_title'),
+        detail: runtimeStatus.cert_error,
+      };
+    }
     return {
       tone: 'warn' as const,
+      spinning: false,
       title: t('auth_login.remote_oauth_setup_needed'),
       detail:
         runtimeStatus.funnel_error ||
@@ -321,7 +342,12 @@ export function RemoteOAuthInviteModal({
           <div className={styles.stack}>
             {statusBanner && statusBanner.tone !== 'ready' && (
               <div className={styles.statusBanner} data-tone={statusBanner.tone}>
-                <span className={styles.statusTitle}>{statusBanner.title}</span>
+                <span className={styles.statusTitle}>
+                  {statusBanner.spinning && (
+                    <IconLoader2 size={13} className={dialogStyles.spinning} aria-hidden="true" />
+                  )}{' '}
+                  {statusBanner.title}
+                </span>
                 <span className={styles.statusDetail}>{statusBanner.detail}</span>
                 <RemoteOAuthSetupLinks
                   status={runtimeStatus}
@@ -442,7 +468,12 @@ export function RemoteOAuthInviteModal({
 
             {statusBanner && (
               <div className={styles.statusBanner} data-tone={statusBanner.tone}>
-                <span className={styles.statusTitle}>{statusBanner.title}</span>
+                <span className={styles.statusTitle}>
+                  {statusBanner.spinning && (
+                    <IconLoader2 size={13} className={dialogStyles.spinning} aria-hidden="true" />
+                  )}{' '}
+                  {statusBanner.title}
+                </span>
                 <span className={styles.statusDetail}>{statusBanner.detail}</span>
                 {statusBanner.tone !== 'ready' && (
                   <RemoteOAuthSetupLinks

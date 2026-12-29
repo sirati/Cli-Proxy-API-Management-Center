@@ -1105,7 +1105,10 @@
     "remote_oauth_state_active": "In progress",
     "remote_oauth_state_completed": "Completed",
     "remote_oauth_state_cancelled": "Revoked",
-    "remote_oauth_state_expired": "Expired"
+    "remote_oauth_state_expired": "Expired",
+    "remote_oauth_cert_provisioning_title": "Requesting TLS certificate…",
+    "remote_oauth_cert_provisioning_detail": "Tailscale is requesting a Let's Encrypt certificate for {{host}}. This usually takes 10 to 40 seconds.",
+    "remote_oauth_cert_error_title": "TLS certificate request failed"
   },
   "stats": {
     "success": "Thành công",

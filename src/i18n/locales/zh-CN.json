@@ -1152,7 +1152,10 @@
     "login_proxy_invalid": "代理 URL 无效。请使用 http、https、socks5 或 socks5h 并填写主机（socks5 需要端口），不能包含路径或查询参数。",
     "login_proxy_in_use": "本次登录通过代理",
     "sign_up_prompt": "还没有账号？",
-    "copied": "已复制"
+    "copied": "已复制",
+    "remote_oauth_cert_provisioning_title": "正在申请 TLS 证书…",
+    "remote_oauth_cert_provisioning_detail": "Tailscale 正在为 {{host}} 申请 Let's Encrypt 证书，通常需要 10 到 40 秒。",
+    "remote_oauth_cert_error_title": "TLS 证书申请失败"
   },
   "stats": {
     "success": "成功",

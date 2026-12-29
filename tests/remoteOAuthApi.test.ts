@@ -1,7 +1,7 @@
 import { describe, expect, spyOn, test } from 'bun:test';
 import { apiClient } from '@/services/api/client';
 import { oauthApi } from '@/services/api/oauth';
-import { resolveRemoteOAuthSetupLinks } from '@/features/oauth/components/RemoteOAuthSetupLinks';
+import { resolveRemoteOAuthSetupLinks } from '@/features/oauth/remoteOAuthSetupLinks';
 
 describe('Remote OAuth async handoff API contract', () => {
   test('reads runtime listener and Tailscale Funnel status', async () => {

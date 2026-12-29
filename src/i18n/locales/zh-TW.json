@@ -1152,7 +1152,10 @@
     "remote_oauth_state_active": "進行中",
     "remote_oauth_state_completed": "已完成",
     "remote_oauth_state_cancelled": "已撤銷",
-    "remote_oauth_state_expired": "已過期"
+    "remote_oauth_state_expired": "已過期",
+    "remote_oauth_cert_provisioning_title": "正在申請 TLS 憑證…",
+    "remote_oauth_cert_provisioning_detail": "Tailscale 正在為 {{host}} 申請 Let's Encrypt 憑證，通常需要 10 到 40 秒。",
+    "remote_oauth_cert_error_title": "TLS 憑證申請失敗"
   },
   "stats": {
     "success": "成功",

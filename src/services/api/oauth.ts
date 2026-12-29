@@ -64,6 +64,9 @@ export interface RemoteOAuthRuntimeStatus {
   https_ready: boolean;
   funnel_capable: boolean;
   funnel_active: boolean;
+  cert_ready?: boolean;
+  cert_provisioning?: boolean;
+  cert_error?: string;
   funnel_error?: string;
   setup_links?: RemoteOAuthSetupLink[];
   ready: boolean;
