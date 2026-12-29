@@ -14,6 +14,7 @@ import { splitAuthUrl } from '../flowView';
 import { maskProxyUrl } from '../loginProxy';
 import { CopyButton } from './CopyButton';
 import { DialogTitle } from './OAuthFlowDialog';
+import { RemoteOAuthSetupLinks } from './RemoteOAuthSetupLinks';
 import dialogStyles from './OAuthFlowDialog.module.scss';
 import styles from './RemoteOAuthInviteModal.module.scss';
 
@@ -102,6 +103,27 @@ export function RemoteOAuthInviteModal({
       });
     return () => controller.abort();
   }, [open, t]);
+
+  const waitingForSetup = Boolean(open && runtimeStatus?.enabled && !runtimeStatus.ready);
+  useEffect(() => {
+    if (!waitingForSetup) return;
+    let cancelled = false;
+    const pollStatus = async () => {
+      try {
+        const res = await oauthApi.getRemoteStatus();
+        if (!cancelled) {
+          setRuntimeStatus(res);
+        }
+      } catch {
+        // Keep current status until next tick.
+      }
+    };
+    const timer = window.setInterval(() => void pollStatus(), 4000);
+    return () => {
+      cancelled = true;
+      window.clearInterval(timer);
+    };
+  }, [waitingForSetup]);
 
   const activeInviteId = invite?.id;
   const activeInviteStatus = invite?.status;
@@ -301,6 +323,10 @@ export function RemoteOAuthInviteModal({
               <div className={styles.statusBanner} data-tone={statusBanner.tone}>
                 <span className={styles.statusTitle}>{statusBanner.title}</span>
                 <span className={styles.statusDetail}>{statusBanner.detail}</span>
+                <RemoteOAuthSetupLinks
+                  status={runtimeStatus}
+                  copyLabel={t('auth_login.remote_oauth_copy_link')}
+                />
               </div>
             )}
 
@@ -418,6 +444,12 @@ export function RemoteOAuthInviteModal({
               <div className={styles.statusBanner} data-tone={statusBanner.tone}>
                 <span className={styles.statusTitle}>{statusBanner.title}</span>
                 <span className={styles.statusDetail}>{statusBanner.detail}</span>
+                {statusBanner.tone !== 'ready' && (
+                  <RemoteOAuthSetupLinks
+                    status={runtimeStatus}
+                    copyLabel={t('auth_login.remote_oauth_copy_link')}
+                  />
+                )}
               </div>
             )}
 

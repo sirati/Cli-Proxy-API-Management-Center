@@ -44,6 +44,11 @@ export type RemoteOAuthInviteStatus =
   | 'cancelled'
   | 'expired';
 
+export interface RemoteOAuthSetupLink {
+  label: string;
+  url: string;
+}
+
 export interface RemoteOAuthRuntimeStatus {
   enabled: boolean;
   listen: string;
@@ -55,10 +60,12 @@ export interface RemoteOAuthRuntimeStatus {
   tailscale_funnel_port?: number;
   tailscale_state?: string;
   dns_name?: string;
+  node_id?: string;
   https_ready: boolean;
   funnel_capable: boolean;
   funnel_active: boolean;
   funnel_error?: string;
+  setup_links?: RemoteOAuthSetupLink[];
   ready: boolean;
 }
 

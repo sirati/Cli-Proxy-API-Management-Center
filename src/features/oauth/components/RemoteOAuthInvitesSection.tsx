@@ -7,6 +7,7 @@ import {
 } from '@/services/api/oauth';
 import { formatDateTimeValue } from '@/utils/format';
 import { CopyButton } from './CopyButton';
+import { RemoteOAuthSetupLinks } from './RemoteOAuthSetupLinks';
 import styles from './RemoteOAuthInvitesSection.module.scss';
 
 export interface RemoteOAuthProviderOption {
@@ -59,12 +60,14 @@ export function RemoteOAuthInvitesSection({
   }, [loadInvites, refreshToken]);
 
   const hasLiveInvite = invites.some((inv) => inv.status === 'pending' || inv.status === 'active');
+  const waitingForSetup = Boolean(status?.enabled && !status.ready);
 
   useEffect(() => {
-    if (!hasLiveInvite) return;
-    const timer = window.setInterval(() => void loadInvites(), 10000);
+    if (!hasLiveInvite && !waitingForSetup) return;
+    const intervalMs = waitingForSetup ? 5000 : 10000;
+    const timer = window.setInterval(() => void loadInvites(), intervalMs);
     return () => window.clearInterval(timer);
-  }, [hasLiveInvite, loadInvites]);
+  }, [hasLiveInvite, waitingForSetup, loadInvites]);
 
   const handleRevoke = async (id: string) => {
     setRevokingId(id);
@@ -102,7 +105,13 @@ export function RemoteOAuthInvitesSection({
       </div>
 
       {status.enabled && !status.ready && (status.funnel_error || status.listener_error) && (
-        <p className={styles.notice}>{status.funnel_error || status.listener_error}</p>
+        <div className={styles.notice}>
+          <div>{status.funnel_error || status.listener_error}</div>
+          <RemoteOAuthSetupLinks
+            status={status}
+            copyLabel={t('auth_login.remote_oauth_copy_link')}
+          />
+        </div>
       )}
 
       {status.enabled && selectedProvider && (

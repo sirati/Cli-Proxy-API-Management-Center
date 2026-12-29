@@ -1,6 +1,7 @@
 import { describe, expect, spyOn, test } from 'bun:test';
 import { apiClient } from '@/services/api/client';
 import { oauthApi } from '@/services/api/oauth';
+import { resolveRemoteOAuthSetupLinks } from '@/features/oauth/components/RemoteOAuthSetupLinks';
 
 describe('Remote OAuth async handoff API contract', () => {
   test('reads runtime listener and Tailscale Funnel status', async () => {
@@ -93,5 +94,35 @@ describe('Remote OAuth async handoff API contract', () => {
       get.mockRestore();
       remove.mockRestore();
     }
+  });
+
+  test('resolves structured setup_links and falls back to URLs inside funnel_error', () => {
+    expect(
+      resolveRemoteOAuthSetupLinks({
+        setup_links: [
+          {
+            label: 'Confirm Tailscale Funnel for this node',
+            url: 'https://login.tailscale.com/f/funnel?node=nT2XdTttEF11CNTRL',
+          },
+        ],
+      })
+    ).toEqual([
+      {
+        label: 'Confirm Tailscale Funnel for this node',
+        url: 'https://login.tailscale.com/f/funnel?node=nT2XdTttEF11CNTRL',
+      },
+    ]);
+
+    expect(
+      resolveRemoteOAuthSetupLinks({
+        funnel_error:
+          'Tailscale Funnel is not enabled for this node. Enable Funnel at https://login.tailscale.com/f/funnel?node=nT2XdTttEF11CNTRL.',
+      })
+    ).toEqual([
+      {
+        label: 'Confirm Tailscale Funnel',
+        url: 'https://login.tailscale.com/f/funnel?node=nT2XdTttEF11CNTRL',
+      },
+    ]);
   });
 });
